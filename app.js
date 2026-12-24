@@ -394,7 +394,7 @@ function finishStrip() {
   save(); updateUI();
   const got = grantEnding('e3');
   say('見た目が、なくなった。');
-  if (got) showEnding('e3');
+  if (got) { S.flags.scrollRawOnce = true; save(); showEnding('e3'); }
 }
 function restoreRoom() {
   if (!document.getElementById('sheet')) {
@@ -442,6 +442,7 @@ function showEnding(id) {
     sfx('truth');
   }
   $('#ending').hidden = false;
+  try { $('#ending').scrollIntoView({ block: 'center' }); } catch (_) { }
   tw($('#ending-tw'), E.text, { cps: 22 });
   if (history.replaceState) history.replaceState(null, '', '#' + id);
   // 声を流す（聞いたことにはならない: 自動再生は字幕と同時に読める）
@@ -451,6 +452,14 @@ function closeEnding() {
   $('#ending').hidden = true;
   if (typing) typing.finish();
   updateUI();
+  if (S.flags.scrollRawOnce) {
+    S.flags.scrollRawOnce = false; save();
+    const raw = $('#raw');
+    if (raw && S.flags.strip) {
+      try { raw.scrollIntoView({ block: 'start' }); } catch (_) { }
+      say('ここが、素の部屋。数字を探せ。', 5200);
+    }
+  }
 }
 
 /* ---------------- 重さ計 ---------------- */
