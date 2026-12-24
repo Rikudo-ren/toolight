@@ -34,5 +34,17 @@
   "truth": {
     "key": "747820750d0a3f57",
     "bytes": 342476
+  },
+  "swap": {
+    "key": "9d939e5ec6c5e3ca",
+    "bytes": 267020
+  },
+  "letgo": {
+    "key": "51e01803e660f37e",
+    "bytes": 139436
+  },
+  "ledger": {
+    "key": "1087c020f65f3967",
+    "bytes": 171116
   }
 }
