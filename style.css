@@ -1,0 +1,558 @@
+/* ================================================================
+   toolight — かるすぎる部屋
+   軽い。依存なし。すべての隠しはこのファイルにある。
+   （このファイルを消すと、素の部屋になる。）
+   ================================================================ */
+
+:root {
+  --bg: #f7f6f2;
+  --ink: #17171a;
+  --dim: #77746c;
+  --line: #ddd9d0;
+  --accent: #b5442c;
+  --paper: #fffef9;
+  --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", "Meiryo", system-ui, sans-serif;
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "MS Mincho", serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.9;
+  letter-spacing: 0.03em;
+  transition: background .5s ease, color .5s ease;
+}
+
+button {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid transparent;
+  padding: .35em .8em;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .1s ease;
+}
+button:hover { background: rgba(23, 23, 26, .06); }
+button:active { transform: translateY(1px); }
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.primary:hover { background: #333; color: var(--bg); }
+.ghost { border-color: var(--line); }
+.ghost:hover { border-color: var(--ink); background: transparent; }
+.danger { border-color: var(--accent); color: var(--accent); }
+.danger:hover { background: rgba(181, 68, 44, .08); }
+
+/* ---------------- header ---------------- */
+#top {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: .9rem 1.4rem .4rem;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.brand {
+  font-size: .95rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  padding: .1em .2em;
+  user-select: none;
+}
+.weight {
+  color: var(--dim);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+.weight:hover { color: var(--ink); }
+#weight-num { color: var(--ink); }
+#nav { display: flex; gap: .15rem; }
+.nav-btn { font-size: .8rem; color: var(--dim); padding: .2em .55em; }
+.nav-btn:hover { color: var(--ink); }
+
+/* ---------------- views ---------------- */
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1.4rem 6rem;
+  min-height: 62vh;
+}
+.view { animation: rise .35s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.eyebrow {
+  font-size: .75rem;
+  color: var(--dim);
+  letter-spacing: .3em;
+  margin: 2.2rem 0 .4rem;
+}
+h1 {
+  font-size: clamp(1.7rem, 5.5vw, 2.4rem);
+  font-weight: 500;
+  letter-spacing: .12em;
+  margin: 0 0 1.4rem;
+}
+.lead { font-size: 1.02rem; min-height: 3.6em; margin: 0 0 1.6rem; }
+.foot { color: var(--dim); font-size: .78rem; margin-top: 2.5rem; }
+.dim { color: var(--dim); }
+.small { font-size: .78rem; }
+.actions { display: flex; gap: .6rem; flex-wrap: wrap; margin: .4rem 0 1rem; }
+
+/* typewriter caret */
+.tw { cursor: default; }
+.tw.typing::after {
+  content: "▋";
+  color: var(--accent);
+  animation: blink 1s steps(1) infinite;
+  font-size: .8em;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ---------------- room objects ---------------- */
+#objects {
+  list-style: none;
+  margin: 0 0 2rem;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+#objects li { border-bottom: 1px solid var(--line); }
+.obj {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+  padding: .85em .3em;
+  border-radius: 0;
+}
+.obj:hover { background: rgba(23, 23, 26, .045); }
+.obj-name { font-size: 1.02rem; letter-spacing: .1em; }
+.obj-sub { color: var(--dim); font-size: .8rem; margin-left: auto; }
+.obj.done .obj-name::after {
+  content: "・";
+  color: var(--accent);
+}
+
+/* ---------------- panels ---------------- */
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 1.1rem 1.2rem 1.4rem;
+  margin: 0 0 1.6rem;
+  animation: rise .3s ease both;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: .9rem;
+  padding-bottom: .5rem;
+}
+.panel-head h2 {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 600;
+  letter-spacing: .18em;
+}
+.close { font-size: .78rem; color: var(--dim); }
+.close:hover { color: var(--ink); }
+
+/* ---------------- 掲示板（縦書き） ---------------- */
+.notice {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 2.1;
+  height: 320px;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: .4rem .2rem .4rem 1rem;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  background: #fffdf6;
+  column-gap: 1rem;
+}
+.notice h3 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .2em;
+  margin: 0 0 0 1.2rem;
+  color: var(--ink);
+}
+.notice p { margin: 0 0 0 .9rem; }
+.notice .ln { padding: .05em 0; }
+.notice .note { color: #55524a; font-size: 13.5px; }
+.notice .note b { color: var(--accent); font-weight: 600; }
+.notice .inv-only { display: none; color: var(--accent); font-size: 13.5px; }
+.notice .ov { display: none; color: var(--accent); }
+
+/* 重ね読みモード */
+.notice.overlay .ln::before {
+  content: attr(data-h);
+  color: #1d6fa5;
+  font-weight: 700;
+  margin-left: .35em;
+}
+.notice.overlay .note b { background: rgba(181, 68, 44, .15); }
+.notice.overlay .ov { display: inline; color: var(--accent); font-weight: 600; }
+.notice.overlay .vline { color: #1d6fa5; }
+.notice.overlay .vline .ov { color: var(--accent); }
+.notice-tools {
+  writing-mode: horizontal-tb;
+  display: flex;
+  gap: .5rem;
+  margin-top: .8rem;
+}
+.notice-tools .ghost { font-size: .8rem; }
+.ov-note {
+  writing-mode: horizontal-tb;
+  font-family: var(--sans);
+  font-size: .8rem;
+  color: var(--dim);
+  border-top: 1px dashed var(--line);
+  padding-top: .6rem;
+  margin-top: .6rem;
+  line-height: 1.8;
+}
+html.inverted .notice .inv-only { display: inline; }
+
+/* ---------------- 扉 ---------------- */
+.door-line { color: var(--dim); font-size: .9rem; margin: .3rem 0 .8rem; }
+#door-form { display: flex; gap: .6rem; }
+#key-input {
+  flex: 1;
+  font: inherit;
+  font-size: 1.15rem;
+  letter-spacing: .3em;
+  padding: .45em .7em;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 2px;
+  min-width: 0;
+}
+#key-input:focus { border-color: var(--ink); }
+.msg { min-height: 1.6em; font-size: .9rem; margin: .7rem 0 0; }
+.msg.err { color: var(--accent); }
+.shake { animation: shake .3s ease; }
+@keyframes shake {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+/* 扉が開く（エンドへ向かう光） */
+#v-room.opening::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 250, .95) 50%, transparent 70%);
+  animation: spill .9s ease both;
+  pointer-events: none;
+  z-index: 40;
+}
+@keyframes spill {
+  from { transform: translateX(-60%); opacity: 0; }
+  40% { opacity: 1; }
+  to { transform: translateX(60%); opacity: 0; }
+}
+
+/* ---------------- はしご ---------------- */
+.hints { margin: .6rem 0 1rem; padding-left: 1.4em; }
+.hints li { margin: .35em 0; font-size: .92rem; animation: rise .3s ease both; }
+.hints li::marker { color: var(--accent); }
+.ladder-tools { display: flex; gap: .6rem; flex-wrap: wrap; }
+.confirm {
+  border: 1px dashed var(--accent);
+  padding: .7rem .9rem;
+  margin-top: .9rem;
+  border-radius: 3px;
+  animation: rise .25s ease both;
+}
+.confirm p { margin: 0 0 .6rem; font-size: .9rem; }
+
+/* ---------------- 重さ計 ---------------- */
+.scale-items { list-style: none; margin: .5rem 0 .8rem; padding: 0; }
+.scale-items li {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .4em 0;
+  border-bottom: 1px dotted var(--line);
+  font-size: .92rem;
+}
+.scale-items input { accent-color: var(--accent); width: 1rem; height: 1rem; }
+.scale-items .b {
+  margin-left: auto;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  font-size: .82rem;
+}
+.scale-total {
+  font-size: .95rem;
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--line);
+  padding-top: .6rem;
+}
+.scale-total b { color: var(--accent); font-size: 1.15rem; }
+
+/* ---------------- こもれび ---------------- */
+.voice-list { list-style: none; margin: .5rem 0; padding: 0; }
+.voice-list li {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .5em 0;
+  border-bottom: 1px dotted var(--line);
+  font-size: .92rem;
+}
+.voice-list li.locked { color: #b6b2a8; }
+.voice-list .play { border: 1px solid var(--line); border-radius: 50%; width: 2em; height: 2em; padding: 0; line-height: 1; }
+.voice-list li.locked .play { cursor: not-allowed; opacity: .4; }
+.voice-list .vtitle { flex: 1; }
+.voice-list .heard::after { content: "✓"; color: var(--accent); margin-left: .4em; font-size: .8em; }
+.voice-list .tx {
+  flex-basis: 100%;
+  font-family: var(--serif);
+  font-size: .85rem;
+  color: var(--dim);
+  margin: .2em 0 .4em 2.4em;
+  line-height: 1.8;
+}
+.voice-list li.playing .play { background: var(--ink); color: var(--bg); }
+
+/* ---------------- 結ぶ（ハブ） ---------------- */
+.hub-sec { margin: 0 0 1.3rem; }
+.hub-sec h3 {
+  font-size: .8rem;
+  letter-spacing: .2em;
+  color: var(--dim);
+  margin: 0 0 .5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: .3rem;
+}
+.hub-row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.hub-note { font-size: .82rem; color: var(--dim); margin: .3rem 0 0; }
+.slots { display: flex; gap: .5rem; margin: .4rem 0; flex-wrap: wrap; }
+.slot {
+  position: relative;
+  width: 3.2em;
+  height: 3.6em;
+  border: 1px dashed var(--line);
+  display: grid;
+  place-items: center;
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  border-radius: 3px;
+}
+.slot.filled { border-style: solid; border-color: var(--ink); background: var(--paper); }
+.slot .w { position: absolute; font-size: .55rem; color: var(--dim); transform: translateY(1.5em); }
+.frag-card {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: .3em .7em;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: .5em;
+}
+.frag-card .w { font-size: .68rem; color: var(--dim); font-family: var(--sans); }
+.frag-card:hover { border-color: var(--ink); }
+.frag-card.used { opacity: .35; pointer-events: none; }
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr));
+  gap: .4rem .9rem;
+  font-size: .84rem;
+}
+.stat-grid span { color: var(--dim); }
+.stat-grid b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.end-list { list-style: none; margin: .4rem 0; padding: 0; font-size: .9rem; }
+.end-list li { padding: .35em 0; border-bottom: 1px dotted var(--line); display: flex; gap: .8em; }
+.end-list .no { color: var(--accent); font-size: .78rem; min-width: 3.6em; }
+.end-list li.miss { color: #b6b2a8; }
+.chal { display: flex; gap: .6rem; align-items: center; font-size: .88rem; padding: .3em 0; }
+.chal .done { color: var(--accent); }
+
+/* ---------------- 重さの内訳 ---------------- */
+.weight-list { list-style: none; margin: .4rem 0; padding: 0; font-size: .88rem; }
+.weight-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .3em 0;
+  border-bottom: 1px dotted var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.weight-list li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.weight-list .tot { font-weight: 600; border-bottom: none; }
+
+/* ---------------- status / floor ---------------- */
+#status {
+  position: fixed;
+  left: 50%;
+  bottom: 1.1rem;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: .8rem;
+  padding: .4em 1em;
+  border-radius: 2em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s ease;
+  max-width: 88vw;
+  text-align: center;
+  z-index: 60;
+}
+#status.show { opacity: .94; }
+.floor {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  font-size: .62rem;
+  color: transparent;
+  letter-spacing: .5em;
+  padding: .2em;
+  border-radius: 0;
+  z-index: 5;
+}
+.floor:hover { color: var(--dim); background: rgba(23,23,26,.05); }
+
+/* ---------------- ending ---------------- */
+#ending {
+  position: fixed;
+  inset: 0;
+  background: rgba(247, 246, 242, .97);
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  overflow-y: auto;
+  animation: rise .5s ease both;
+}
+.ending-card {
+  max-width: 560px;
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 2rem 2.2rem 1.7rem;
+  border-radius: 3px;
+  box-shadow: 0 18px 50px rgba(23, 23, 26, .08);
+}
+.ending-no {
+  color: var(--accent);
+  font-size: .75rem;
+  letter-spacing: .3em;
+  margin: 0 0 .3rem;
+}
+.ending-card h2 {
+  margin: 0 0 1.1rem;
+  font-size: 1.45rem;
+  font-weight: 500;
+  letter-spacing: .12em;
+}
+#ending-tw { min-height: 6.5em; font-family: var(--serif); font-size: .98rem; }
+.frag {
+  font-family: var(--serif);
+  border-top: 1px dashed var(--line);
+  padding-top: .8rem;
+  margin-top: .8rem;
+  font-size: .92rem;
+}
+.frag b { color: var(--accent); font-size: 1.3em; }
+#truth-reveal {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 1rem;
+  font-size: .84rem;
+  color: #45423b;
+  line-height: 1.9;
+}
+#truth-reveal h4 { font-size: .78rem; letter-spacing: .2em; color: var(--dim); margin: 1rem 0 .3rem; }
+#truth-reveal table { border-collapse: collapse; width: 100%; font-size: .8rem; }
+#truth-reveal td, #truth-reveal th { border-bottom: 1px dotted var(--line); padding: .3em .4em; text-align: left; }
+#truth-reveal th { color: var(--dim); font-weight: 600; }
+
+/* ---------------- 素の部屋（CSS が無いと現れる） ---------------- */
+.raw { display: none; }
+
+/* ---------------- 反転（灯を消す／重い側） ---------------- */
+html.inverted {
+  --bg: #14140f;
+  --ink: #e9e4d6;
+  --dim: #8d887a;
+  --line: #33322a;
+  --paper: #1c1b15;
+  --accent: #d4795f;
+}
+html.inverted body { background: var(--bg); color: var(--ink); }
+html.inverted #key-input, html.inverted .notice { background: #211f18; color: var(--ink); }
+html.inverted .primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+html.inverted #ending { background: rgba(20, 20, 15, .97); }
+html.inverted #status { background: var(--ink); color: var(--bg); }
+html.inverted .floor:hover { background: rgba(233, 228, 214, .07); }
+
+/* ---------------- 真のあと（重い） ---------------- */
+html.heavy body {
+  background:
+    radial-gradient(1200px 500px at 50% -10%, rgba(181, 68, 44, .07), transparent 60%),
+    var(--bg);
+}
+html.heavy h1, html.heavy .ending-card h2, html.heavy .panel-head h2 { font-family: var(--serif); }
+html.heavy #top { border-bottom: 1px solid var(--line); }
+html.heavy .lead { font-family: var(--serif); }
+
+/* ---------------- はしご外し（落下） ---------------- */
+html.falling #top,
+html.falling #objects,
+html.falling #room-lead,
+html.falling .floor,
+html.falling #weight {
+  animation: drop .95s cubic-bezier(.55, .06, .85, .35) forwards;
+}
+html.falling #objects { animation-delay: .12s; }
+html.falling #room-lead { animation-delay: .22s; }
+html.falling #weight { animation-delay: .3s; }
+html.falling .floor { animation-delay: .4s; }
+@keyframes drop {
+  to { transform: translateY(105vh) rotate(4deg); opacity: 0; }
+}
+html.falling #top { transform-origin: left top; }
+
+/* ---------------- レスポンシブ ---------------- */
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  #top { padding: .8rem 1rem .3rem; gap: .5rem; flex-wrap: wrap; }
+  main { padding: 1rem 1rem 5.5rem; }
+  .notice { height: 270px; font-size: 14px; }
+  .ending-card { padding: 1.4rem 1.2rem 1.2rem; }
+  .obj { flex-wrap: wrap; gap: .2rem 1rem; }
+}
+
+/* ---------------- 動きを減らす設定 ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

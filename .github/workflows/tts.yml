@@ -32,6 +32,7 @@ jobs:
         run: |
           curl -fsSL https://raw.githubusercontent.com/nyosegawa/irodori-cpu/main/install.sh | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/irodori-cpu" --version || true
 
       - name: Cache models
         uses: actions/cache@v4
@@ -46,8 +47,17 @@ jobs:
           irodori-cpu pull irodori-tts-v5-pdd4
           irodori-cpu pull irodori-tts-v5-mf
 
-      - name: Synthesize
-        run: python3 tts/synth.py "${{ inputs.only }}"
+      - name: Check ffmpeg
+        run: ffmpeg -version | head -1
+
+      - name: Design the voice (reference)
+        run: python3 tts/synth.py --phase=ref
+
+      - name: Synthesize the lines
+        run: python3 tts/synth.py --phase=lines "${{ inputs.only }}"
+
+      - name: Report
+        run: ls -la voice/ && cat voice/manifest.json
 
       - name: Commit voices back
         run: |
