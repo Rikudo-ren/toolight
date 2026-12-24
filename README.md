@@ -15,6 +15,7 @@
 ```sh
 npm run dev    # http://localhost:3000
 npm run build  # dist/ へ静的コピー（重さを表示）
+npm i --no-save jsdom && node scripts/test.mjs   # 全エンドを通す統合テスト
 ```
 
 ## 音声（irodori-tts / GitHub Actions）
