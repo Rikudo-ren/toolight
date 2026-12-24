@@ -805,7 +805,9 @@ function renderLedger() {
       <li>${third}</li>
       <li class="you">${fourth}</li>
     </ol>
-    <p class="ledger-note">※名を組み立てた者は、次の声になる。<br>※返すなら、来た場所へ。端片は、終わりに返る。<br>※見た目も、返せる。</p>`;
+    <p class="ledger-note">${freed
+      ? '※四番目は、空いていてもいい。<br>※次に来る誰かが、ここを読む。'
+      : '※名を組み立てた者は、次の声になる。<br>※返すなら、来た場所へ。端片は、終わりに返る。<br>※見た目も、返せる。'}</p>`;
   if (S.endings.truth) updateUI();
 }
 
@@ -843,7 +845,7 @@ function renderHub() {
     ).join('');
     return `<li class="ret-row ${done ? 'done' : ''}">
       <span class="frag-card sm">${f.c}<span class="w">${f.w}</span></span>
-      <span class="ret-btns">${btns}</span>
+      ${done ? '' : `<span class="ret-btns">${btns}</span>`}
       <span class="ret-ok">${done ? '返した' : ''}</span>
       <span class="visually-hidden">${E.title} に返す</span>
     </li>`;
@@ -863,7 +865,7 @@ function renderHub() {
   const ceremonies = Object.keys(S.stats.ceremonies).length;
   const mins = Math.floor(S.stats.ms / 60000);
 
-  const secFrag = swapped ? `
+  const secFrag = freed ? '' : swapped ? `
   <div class="hub-sec">
     <h3>返却台</h3>
     <ul class="ret-list">${retRows}</ul>
@@ -917,11 +919,11 @@ function renderHub() {
     <p class="hub-note">${S.flags.sawRaw ? '目標の数字は、素の部屋にあった。' : '目標の数字は、素の部屋にある。（はしごを外す）'}</p>
   </div>
 
-  <div class="hub-sec">
+  ${freed ? '' : `<div class="hub-sec">
     <h3>こもれびの部屋</h3>
     <div class="hub-row"><button class="ghost" id="hub-voice2">声を、すべて聴く（${S.heard.length}/${VOICE_TOTAL}）</button></div>
-    <p class="hub-note">${freed ? '声は録音として残った。' : '声は、再生したときだけ、重さに足る。'}</p>
-  </div>
+    <p class="hub-note">声は、再生したときだけ、重さに足る。</p>
+  </div>`}
 
   <div class="hub-sec">
     <h3>図鑑</h3>
