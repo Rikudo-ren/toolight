@@ -526,6 +526,20 @@ html.inverted .ledger-note { color: var(--dim); }
 .chal .done { color: var(--accent); }
 
 /* 自由の間 */
+.sign-row {
+  display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+  font-size: .84rem; color: var(--dim);
+  margin: .9rem 0 0;
+}
+.sign-row input {
+  font: inherit; font-size: .9rem;
+  border: 1px solid var(--line);
+  background: #fff; color: var(--ink);
+  border-radius: 2px; padding: .25em .55em;
+  width: 9em; min-width: 0;
+}
+.sign-row input:focus { border-color: var(--ink); }
+.sign-row .ghost { font-size: .78rem; }
 .free-sec { border-bottom: 1px solid var(--line); padding-bottom: 1.1rem; }
 .letter-box {
   border-left: 2px solid var(--accent);

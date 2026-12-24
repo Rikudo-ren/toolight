@@ -14,6 +14,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ENC = new TextEncoder();
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const html = document.documentElement;
 
@@ -172,7 +173,7 @@ const fresh = () => ({
   flags: {
     strip: false, sawRaw: false, inverted: false, heavy: false,
     sound: true, overlay: false, ceremonyDone: false, bonus: [false, false],
-    swapped: false, freed: false, ledgerSeen: false, returned: []
+    swapped: false, freed: false, ledgerSeen: false, returned: [], fourth: ''
   },
   stats: { wrong: 0, strips: 0, weighed: 0, ms: 0, ceremonies: {} },
   placed: []
@@ -602,6 +603,7 @@ function closeEnding() {
   $('#ending').hidden = true;
   if (typing) typing.finish();
   updateUI();
+  if (!$('#v-room').hidden && lastShown) tw($('#room-lead'), roomLead(), { cps: 26 });
   if (S.flags.scrollRawOnce) {
     S.flags.scrollRawOnce = false; save();
     const raw = $('#raw');
@@ -788,7 +790,9 @@ function renderLedger() {
     ? '<span>三</span><span class="who">こもれび</span><em>降りた。</em>'
     : '<span>三</span><span class="who">こもれび</span><em>六つ目の終わりを、組み立てた。</em>';
   const fourth = freed
-    ? '<span>四</span><span class="who dim">（　　）</span><em>空欄。また、誰かが。</em>'
+    ? (S.flags.fourth
+      ? `<span>四</span><span class="who">${esc(S.flags.fourth)}</span><em>四番目は、あなた。</em>`
+      : '<span>四</span><span class="who dim">（　　）</span><em>空欄。また、誰かが。</em>')
     : swapped
       ? '<span>四</span><span class="who">（あなた）</span><em>いま、この部屋の声。</em>'
       : '<span>四</span><span class="who dim">（　　）</span><em>まだ、空欄。</em>';
@@ -885,6 +889,13 @@ function renderHub() {
       <button class="ghost" id="hub-colophon">作りを、読む</button>
       <button class="ghost" id="hub-voice">声を、聴く（${S.heard.length}/${VOICE_TOTAL}）</button>
     </div>
+    <div class="sign-row">
+      <label for="ledger-name">台帳の四番目に、名を残す</label>
+      <input id="ledger-name" type="text" maxlength="12" autocomplete="off" spellcheck="false"
+             value="${esc(S.flags.fourth || '')}" placeholder="（　　）">
+      <button class="ghost" id="save-name">記す</button>
+    </div>
+    <p class="hub-note">この端末の台帳にだけ残ります。次に来る誰かが、読みます。</p>
     <div id="colophon" class="colophon" hidden>${COLOPHON}</div>
   </div>` : '';
 
@@ -1001,6 +1012,14 @@ function renderHub() {
   on('hub-voice2', () => openPanel('voice'));
   on('hub-invert', toggleLamp);
   on('hub-restore', () => { restoreRoom(); renderHub(); });
+  on('save-name', () => {
+    const inp = $('#ledger-name', b);
+    const v = (inp ? inp.value : '').trim().replace(/\s+/g, ' ').slice(0, 12);
+    S.flags.fourth = v; save();
+    sfx(v ? 'return' : 'click');
+    renderHub();
+    say(v ? '台帳に、あなたの名が入った。……四番目は、あなた。' : '名を、消した。', 4400);
+  });
   on('hub-colophon', () => {
     const c = $('#colophon', b);
     if (c) { c.hidden = !c.hidden; }
@@ -1135,6 +1154,14 @@ function updateUI() {
   html.classList.toggle('swapped', !!S.flags.swapped && !!S.endings.e6);
   html.classList.toggle('free', !!S.flags.freed && !!S.endings.e7);
   $('#brand').textContent = S.endings.e6 && !S.endings.e7 ? 'こもれび' : 'toolight';
+  const vName = $('.obj[data-open="voice"] .obj-name');
+  const vSub = $('.obj[data-open="voice"] .obj-sub');
+  const spot = $('.spot[data-open="voice"]');
+  const name = S.endings.e7 ? 'こもれび' : S.endings.e6 ? 'あなた' : 'こもれび';
+  const sub = S.endings.e7 ? '録音だけが、残る' : S.endings.e6 ? 'この部屋の、声' : '声のする場所';
+  if (vName) vName.textContent = name;
+  if (vSub) vSub.textContent = sub;
+  if (spot) spot.dataset.label = name;
   syncMap();
   if (!$('#p-door').hidden) renderDoor();
   if (!$('#p-voice').hidden) renderVoice();

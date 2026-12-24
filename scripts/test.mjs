@@ -268,6 +268,7 @@ assert(state().endings.e6, 'e6 saved');
 assert(d.documentElement.classList.contains('swapped'), 'swapped theme');
 assert($('#brand').textContent.includes('こもれび'), 'brand is now komorebi');
 assert($('#ending-frag').textContent.includes('台帳'), 'points to ledger');
+assert($('.obj[data-open="voice"] .obj-name').textContent === 'あなた', 'the voice in this room is now you');
 click($('#ending-back'));
 assert($('#door-form').hidden, 'key form gone after swap');
 assert(!$('#door-press').hidden, 'press button appears');
@@ -314,6 +315,15 @@ assert(!$('#colophon').hidden, 'colophon opens');
 assert($('#colophon').textContent.includes('Irodori-TTS'), 'colophon names the voice pipeline');
 click($('#hub-colophon'));
 assert($('#colophon').hidden, 'colophon closes');
+// 台帳の四番目に、名を残す（HTML は無害化される）
+$('#ledger-name').value = '<b>ゆう</b>';
+click($('#save-name'));
+assert(state().flags.fourth === '<b>ゆう</b>', 'name saved');
+click($('[data-open="ledger"]'));
+assert($('#ledger-body').textContent.includes('<b>ゆう</b>'), 'name shown literally');
+assert(!$('#ledger-body b'), 'name is escaped (no element injected)');
+assert($('#ledger-body').textContent.includes('四番目は、あなた'), 'fourth line filled');
+click($('[data-close]'));
 ok('free');
 
 console.log('no unexpected page errors');
