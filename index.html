@@ -3,13 +3,171 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>toolight — 工事中</title>
+<title>toolight — かるすぎる部屋</title>
+<meta name="description" content="軽すぎる脱出ゲーム。同じ掲示板を、三つの読み方で。五つの終わりと、ひとつ後の終わり。重さは実測。">
+<link id="sheet" rel="stylesheet" href="style.css">
+<link id="favicon" rel="icon" href="favicon.svg">
+<!--
+  ソースを読む人へ:
+  ここは、軽い部屋の素の肌。CSSを消しても、字と数は残る。
+  端片は四つ。軽いから順に並べると、この部屋の呼び名になる。
+  （はしごは、いつでも外せる。外したあとに読むこと。）
+-->
 </head>
 <body>
-<h1>toolight</h1>
-<p>かるすぎる部屋、工事中。あと少しで明けます。</p>
-<script>
-  console.log("%c工事中。でも、このページの重さは本物。", "color:#888");
-</script>
+<noscript>
+  <p>Script が要ります。……軽い部屋も、Script で動いています。</p>
+</noscript>
+
+<header id="top">
+  <button id="brand" class="brand" title="toolight">toolight</button>
+  <button id="weight" class="weight" aria-label="このページの重さの内訳を見る">重さ <span id="weight-num">—</span></button>
+  <nav id="nav" aria-label="道具">
+    <button id="btn-hub" class="nav-btn" hidden>結ぶ</button>
+    <button id="btn-lamp" class="nav-btn" title="灯す・消す">灯</button>
+    <button id="btn-sound" class="nav-btn" title="音の入れ替え">音</button>
+  </nav>
+</header>
+
+<main id="main">
+  <!-- ===== INTRO ===== -->
+  <section id="v-intro" class="view">
+    <p class="eyebrow">軽すぎる脱出ゲーム</p>
+    <h1>かるすぎる部屋</h1>
+    <p id="intro-tw" class="lead tw"></p>
+    <div class="actions">
+      <button id="btn-start" class="primary">はいる</button>
+      <button id="btn-intro-voice" class="ghost">声で聞く</button>
+    </div>
+    <p class="foot">※重さは、実測です。音を聴くと、重くなります。</p>
+  </section>
+
+  <!-- ===== ROOM ===== -->
+  <section id="v-room" class="view" hidden>
+    <p id="room-lead" class="lead tw"></p>
+
+    <ul id="objects">
+      <li><button class="obj" data-open="notice"><span class="obj-name">掲示板</span><span class="obj-sub">紙が、一枚</span></button></li>
+      <li><button class="obj" data-open="door"><span class="obj-name">扉</span><span class="obj-sub">鍵穴。鍵を待っている</span></button></li>
+      <li><button class="obj" data-open="ladder"><span class="obj-name">はしご</span><span class="obj-sub">壁にもたれている。外せる</span></button></li>
+      <li><button class="obj" data-open="scale"><span class="obj-name">重さ計</span><span class="obj-sub">部屋の体重を量る</span></button></li>
+      <li><button class="obj" data-open="voice"><span class="obj-name">こもれび</span><span class="obj-sub">声のする場所</span></button></li>
+    </ul>
+
+    <!-- 掲示板 -->
+    <section class="panel" id="p-notice" hidden aria-label="掲示板">
+      <div class="panel-head"><h2>掲示板</h2><button class="close" data-close>とじる</button></div>
+      <div id="notice" class="notice">
+        <h3>はしごを使わずに出る方法</h3>
+        <p>この部屋の外は、たいへん軽い。<br>持っていくものは、ひとつだけ。</p>
+        <p class="lines">
+          <span class="ln" data-h="み">みずたまりの、底を見ろ。</span><br>
+          <span class="ln" data-h="は">はだしで、空を向け。</span><br>
+          <span class="ln" data-h="か">かべのむこうを、叩け。</span><br>
+          <span class="ln" data-h="る">るすの間に、灯を消せ。</span>
+        </p>
+        <p class="vline">——声に出すと、ことばはひとつ増える。<span class="ov" id="voice-extra">——はしごを、外せ。</span></p>
+        <p class="note">※風の音の書き方は「<b id="surface-key">かぜのね</b>」と書く。</p>
+        <p class="inv-only">反対から読むと、はしごは、おまえを外す。</p>
+      </div>
+      <div class="notice-tools">
+        <button id="btn-overlay" class="ghost">重ねる</button>
+        <button id="btn-notice-voice" class="ghost">声で読む</button>
+      </div>
+      <p id="overlay-note" class="ov-note" hidden></p>
+    </section>
+
+    <!-- 扉 -->
+    <section class="panel" id="p-door" hidden aria-label="扉">
+      <div class="panel-head"><h2>扉</h2><button class="close" data-close>とじる</button></div>
+      <p class="door-line">鍵を入れろ。文字数は、問わない。</p>
+      <form id="door-form" autocomplete="off">
+        <input id="key-input" type="text" maxlength="12" placeholder="····" spellcheck="false" autocomplete="off" aria-label="鍵">
+        <button type="submit" class="primary">入れる</button>
+      </form>
+      <p id="door-msg" class="msg" role="status"></p>
+      <p id="door-hint-line" class="msg dim" hidden></p>
+    </section>
+
+    <!-- はしご -->
+    <section class="panel" id="p-ladder" hidden aria-label="はしご">
+      <div class="panel-head"><h2>はしご</h2><button class="close" data-close>とじる</button></div>
+      <p class="dim">段は、上から。使った分だけ、この部屋は軽くなる。</p>
+      <ol id="hints" class="hints"></ol>
+      <div class="ladder-tools">
+        <button id="btn-hint" class="ghost">次の段</button>
+        <button id="btn-unladder" class="danger">はしごを外す</button>
+      </div>
+      <div id="unladder-confirm" class="confirm" hidden>
+        <p>いま外すと、この部屋は終わります。</p>
+        <div class="actions">
+          <button id="unladder-yes" class="danger">外す</button>
+          <button id="unladder-no" class="ghost">やめておく</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 重さ計 -->
+    <section class="panel" id="p-scale" hidden aria-label="重さ計">
+      <div class="panel-head"><h2>重さ計</h2><button class="close" data-close>とじる</button></div>
+      <p class="dim">物をのせると、実測で字が増える。どれを、いくつか。</p>
+      <ul id="scale-items" class="scale-items"></ul>
+      <div class="scale-total">のせた重さ <b id="scale-total">0</b> B<span id="scale-target-wrap" hidden> ／ 目標 <b id="scale-target">0</b> B</span></div>
+      <p id="scale-msg" class="msg" role="status"></p>
+      <p class="dim small">※バイトは、その物の字の UTF-8 実測。うそはつかない。</p>
+    </section>
+
+    <!-- こもれび -->
+    <section class="panel" id="p-voice" hidden aria-label="こもれび">
+      <div class="panel-head"><h2>こもれび</h2><button class="close" data-close>とじる</button></div>
+      <p class="dim">声は、再生したときだけ、部屋の重さに足る。字幕はいつでも読める。</p>
+      <ul id="voice-list" class="voice-list"></ul>
+      <p id="voice-msg" class="msg" role="status"></p>
+    </section>
+
+    <!-- 結ぶ（ハブ） -->
+    <section class="panel" id="p-hub" hidden aria-label="結ぶ">
+      <div class="panel-head"><h2>結ぶ</h2><button class="close" data-close>とじる</button></div>
+      <div id="hub-body"></div>
+    </section>
+
+    <!-- 重さの内訳 -->
+    <section class="panel" id="weight-panel" hidden aria-label="重さの内訳">
+      <div class="panel-head"><h2>重さの内訳</h2><button class="close" data-close>とじる</button></div>
+      <ul id="weight-list" class="weight-list"></ul>
+      <p class="dim small">※transferSize（実際に届いたバイト）。キャッシュで0なら、直近の実測を表示。</p>
+    </section>
+  </section>
+</main>
+
+<button id="floor" class="floor" aria-label="床">床</button>
+<div id="status" role="status" aria-live="polite"></div>
+
+<!-- ===== 素の部屋（CSS を消すと現れる） ===== -->
+<div id="raw" class="raw">
+  <h1>toolight — 素の部屋</h1>
+  <p>はしごを外したので、見た目がなくなった。あるのは、字と、数だけ。</p>
+  <p>部屋の体重を、ぴったり出してみろ。五つの物の、どれをのせても構わない。</p>
+  <p>目標: <b id="raw-target">—</b> バイト。</p>
+  <p>（設計ノート）この文書のすべては、この文書のなかにある。CSSを消しても、Script は生きている。……生きている。</p>
+  <p><a href="#" id="restore-link">もとにもどす</a></p>
+</div>
+
+<!-- ===== エンド ===== -->
+<div id="ending" hidden>
+  <div class="ending-card" role="dialog" aria-modal="true" aria-labelledby="ending-title">
+    <p class="ending-no" id="ending-no">END</p>
+    <h2 id="ending-title"></h2>
+    <p id="ending-tw" class="tw"></p>
+    <p id="ending-frag" class="frag" hidden></p>
+    <div id="truth-reveal" hidden></div>
+    <div class="actions">
+      <button id="ending-back" class="primary">部屋に戻る</button>
+      <button id="ending-hub" class="ghost">結ぶを見る</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
 </body>
 </html>
