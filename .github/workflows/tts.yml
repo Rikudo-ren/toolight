@@ -6,7 +6,7 @@ name: tts
 on:
   push:
     branches:
-      - arena/072298e7-toolight
+      - "arena/**"
     paths:
       - "tts/**"
       - ".github/workflows/tts.yml"
