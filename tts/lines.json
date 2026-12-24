@@ -1,0 +1,48 @@
+{
+  "voice": {
+    "model_reference": "irodori-tts-v5-pdd4",
+    "model_line": "irodori-tts-v5-mf",
+    "voice_caption": "落ち着いた明るい若い女性の声",
+    "instructions": "ゆるやかで、どこか悪戯っぽい語り口。聞きやすい速さで。",
+    "seed": 7,
+    "reference_id": "intro"
+  },
+  "lines": [
+    {
+      "id": "intro",
+      "text": "[calm, playful narration]ようこそ、かるすぎる部屋へ。[soft breathy giggle]ここには、重いものは何もない。あるのは、読むことと、量ることだけ。"
+    },
+    {
+      "id": "notice",
+      "text": "[calm, measured narration]はしごを使わずに出る方法。この部屋の外は、たいへん軽い。持っていくものは、ひとつだけ。[soft inhalation]みずたまりの、底を見ろ。はだしで、空を向け。かべのむこうを、叩け。るすの間に、灯を消せ。声に出すと、ことばはひとつ増える。風の音の書き方は、かぜのねと書く。<whisper>——はしごを、外せ。</whisper>"
+    },
+    {
+      "id": "end1",
+      "text": "[playful, teasing]開いたわ。どう？ 外は、思ったより軽いでしょう。[soft breathy giggle]いちばん軽い答えを選んだ人には、いちばん軽い景色を。"
+    },
+    {
+      "id": "end2",
+      "text": "[curious, bright]頭から読んだのね。うん、その頭。[soft inhalation]反対側の部屋、見てきた？ あっちはね、重かった。"
+    },
+    {
+      "id": "end3",
+      "text": "[startled, breathy][sharp gasp]あら……外しちゃった。[soft breathy giggle]ごめんね。[slow, quiet]支えがなくて、立てる？"
+    },
+    {
+      "id": "end4",
+      "text": "[satisfied, warm]ぴったり。計りすぎも、足りすぎも、だめ。[calm]そのくらいが、ちょうどいい。"
+    },
+    {
+      "id": "name",
+      "text": "[gentle, close]みんな、聞いてくれたのね。じゃあ、わたしの名前。[soft breathy giggle]こもれび。それを、扉に入れ。"
+    },
+    {
+      "id": "hub",
+      "text": "[cheerful, animated]終わり、全部そろった。あとはね——量って、重ねて、最後の四文字。"
+    },
+    {
+      "id": "truth",
+      "text": "[warm, grand narration]かるすぎ、か。よく集めたわね。[soft breathy sigh]この部屋はね、ずっと、軽いことだけを誇ってきた。でも本当は——軽いから、すぐ消える。あなたが五つの終わりを持ち帰ったとき、初めて、この部屋は重くなった。どう？ 重いって、いいものでしょう。"
+    }
+  ]
+}
