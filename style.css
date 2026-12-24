@@ -214,15 +214,12 @@ h1 {
 .notice.overlay .vline { color: #1d6fa5; }
 .notice.overlay .vline .ov { color: var(--accent); }
 .notice-tools {
-  writing-mode: horizontal-tb;
   display: flex;
   gap: .5rem;
   margin-top: .8rem;
 }
 .notice-tools .ghost { font-size: .8rem; }
 .ov-note {
-  writing-mode: horizontal-tb;
-  font-family: var(--sans);
   font-size: .8rem;
   color: var(--dim);
   border-top: 1px dashed var(--line);
