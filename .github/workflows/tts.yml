@@ -1,0 +1,52 @@
+name: tts
+
+# Synthesize the room's narration with Irodori-TTS (via irodori-cpu, CPU-only)
+# and upload voice/*.mp3 as an artifact. Run from the Actions tab or:
+#   gh workflow run tts.yml
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "line ids, comma separated (empty = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  synth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install irodori-cpu
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/nyosegawa/irodori-cpu/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Cache models
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/irodori-cpu
+            ~/.cache/irodori-cpu
+          key: irodori-cpu-models-v1
+
+      - name: Pull models
+        run: |
+          irodori-cpu pull irodori-tts-v5-pdd4
+          irodori-cpu pull irodori-tts-v5-mf
+
+      - name: Synthesize
+        run: python3 tts/synth.py "${{ inputs.only }}"
+
+      - name: Upload voice
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice
+          path: voice/
+          if-no-files-found: error
+          retention-days: 30
