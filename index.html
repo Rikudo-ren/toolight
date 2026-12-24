@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>toolight — かるすぎる部屋</title>
-<meta name="description" content="軽すぎる脱出ゲーム。同じ掲示板を、三つの読み方で。五つの終わりと、ひとつ後の終わり。重さは実測。">
+<meta name="description" content="軽すぎる脱出ゲーム。同じ掲示板を、三つの読み方で。七つの終わりと、そのあとの部屋。重さは実測。">
+<meta name="theme-color" content="#f7f6f2">
 <link id="sheet" rel="stylesheet" href="style.css">
 <link id="favicon" rel="icon" href="favicon.svg">
 <!--
@@ -12,6 +13,7 @@
   ここは、軽い部屋の素の肌。CSSを消しても、字と数は残る。
   端片は四つ。軽いから順に並べると、この部屋の呼び名になる。
   （はしごは、いつでも外せる。外したあとに読むこと。）
+  七つ目の終わりは、扉ではなく、手のひらにある。
 -->
 </head>
 <body>
@@ -46,12 +48,67 @@
   <section id="v-room" class="view" hidden>
     <p id="room-lead" class="lead tw"></p>
 
-    <ul id="objects">
+    <!-- 見取図（触れる。読み上げには目録を使う） -->
+    <figure class="roommap" id="roommap">
+      <div class="map-inner">
+        <svg viewBox="0 0 600 380" role="img"
+             aria-label="部屋の見取図。扉、掲示板、はしご、重さ計、窓、それから書見台がある。"
+             focusable="false">
+          <g class="ink" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M40 62 H560" stroke-width="1"/>
+            <path d="M40 62 V320" stroke-width="1"/>
+            <path d="M560 62 V320" stroke-width="1"/>
+            <path d="M18 320 H582" stroke-width="2.5"/>
+            <path d="M18 327 H582" stroke-width=".5" opacity=".4"/>
+            <!-- 扉 -->
+            <rect x="474" y="150" width="66" height="170"/>
+            <rect x="481" y="158" width="52" height="154" stroke-width=".7" opacity=".65"/>
+            <circle cx="506" cy="238" r="4.5"/>
+            <path d="M506 243 V252" stroke-width=".9"/>
+            <!-- 掲示板 -->
+            <rect x="200" y="100" width="118" height="88"/>
+            <path d="M214 120 H304 M214 134 H296 M214 148 H304 M214 162 H282" stroke-width=".7" opacity=".5"/>
+            <circle cx="259" cy="112" r="3"/>
+            <!-- はしご -->
+            <path d="M50 316 L150 96 M80 316 L180 96"/>
+            <path d="M70.9 270 H100.9 M93.6 220 H123.6 M116.4 170 H146.4 M139.1 120 H169.1" stroke-width="1.1"/>
+            <!-- 重さ計 -->
+            <circle cx="330" cy="284" r="24"/>
+            <path d="M330 284 L342 270" stroke-width="1.3"/>
+            <path d="M304 318 H356" stroke-width="2"/>
+            <path d="M317 309 L304 318 M343 309 L356 318" stroke-width=".9"/>
+            <!-- 窓（こもれび） -->
+            <rect x="374" y="76" width="82" height="56"/>
+            <path d="M415 76 V132 M374 104 H456" stroke-width=".8" opacity=".75"/>
+            <path d="M382 138 L336 208 M402 140 L358 206 M422 140 L380 204" stroke-width=".6" opacity=".3" stroke-dasharray="3 7"/>
+            <!-- 書見台（台帳） -->
+            <path d="M238 318 V294 M258 318 V294 M244 318 H253" stroke-width="1"/>
+            <path d="M226 294 L270 294 L264 274 L232 274 Z"/>
+            <path d="M234 284 H262" stroke-width=".7" opacity=".55"/>
+          </g>
+          <g class="dims" fill="none" stroke="currentColor" stroke-width=".6" opacity=".45">
+            <path d="M40 354 V342 M560 354 V342 M40 348 H560"/>
+          </g>
+        </svg>
+        <div class="spots">
+          <button type="button" class="spot" tabindex="-1" aria-hidden="true" data-open="ladder" data-label="はしご" style="--x:19%;--y:55%"></button>
+          <button type="button" class="spot" tabindex="-1" aria-hidden="true" data-open="notice" data-label="掲示板" style="--x:43%;--y:38%"></button>
+          <button type="button" class="spot" tabindex="-1" aria-hidden="true" data-open="scale"  data-label="重さ計" style="--x:55%;--y:74%"></button>
+          <button type="button" class="spot" tabindex="-1" aria-hidden="true" data-open="voice"  data-label="こもれび" style="--x:69%;--y:27%"></button>
+          <button type="button" class="spot" tabindex="-1" aria-hidden="true" data-open="door"   data-label="扉"     style="--x:84%;--y:62%"></button>
+          <button type="button" class="spot" tabindex="-1" aria-hidden="true" data-open="ledger" data-label="台帳"   style="--x:41%;--y:75%" hidden></button>
+        </div>
+      </div>
+      <figcaption>見取図 — 触れる。読み上げには、下の目録。</figcaption>
+    </figure>
+
+    <ul id="objects" class="objects">
       <li><button class="obj" data-open="notice"><span class="obj-name">掲示板</span><span class="obj-sub">紙が、一枚</span></button></li>
       <li><button class="obj" data-open="door"><span class="obj-name">扉</span><span class="obj-sub">鍵穴。鍵を待っている</span></button></li>
       <li><button class="obj" data-open="ladder"><span class="obj-name">はしご</span><span class="obj-sub">壁にもたれている。外せる</span></button></li>
       <li><button class="obj" data-open="scale"><span class="obj-name">重さ計</span><span class="obj-sub">部屋の体重を量る</span></button></li>
       <li><button class="obj" data-open="voice"><span class="obj-name">こもれび</span><span class="obj-sub">声のする場所</span></button></li>
+      <li id="li-ledger" hidden><button class="obj" data-open="ledger"><span class="obj-name">台帳</span><span class="obj-sub">前の声たちの、記録</span></button></li>
     </ul>
 
     <!-- 掲示板 -->
@@ -69,6 +126,7 @@
         <p class="vline">——声に出すと、ことばはひとつ増える。<span class="ov" id="voice-extra">——はしごを、外せ。</span></p>
         <p class="note">※風の音の書き方は「<b id="surface-key">かぜのね</b>」と書く。</p>
         <p class="inv-only">反対から読むと、はしごは、おまえを外す。</p>
+        <p class="ban-only">この紙は、もう、あなたのもの。</p>
       </div>
       <div class="notice-tools">
         <button id="btn-overlay" class="ghost">重ねる</button>
@@ -80,11 +138,15 @@
     <!-- 扉 -->
     <section class="panel" id="p-door" hidden aria-label="扉">
       <div class="panel-head"><h2>扉</h2><button class="close" data-close>とじる</button></div>
-      <p class="door-line">鍵を入れろ。文字数は、問わない。</p>
+      <p class="door-line" id="door-rule">鍵を入れろ。文字数は、問わない。</p>
       <form id="door-form" autocomplete="off">
         <input id="key-input" type="text" maxlength="12" placeholder="····" spellcheck="false" autocomplete="off" aria-label="鍵">
         <button type="submit" class="primary">入れる</button>
       </form>
+      <div id="door-press" hidden>
+        <button id="btn-press" class="primary press">扉を、押す</button>
+        <p id="press-note" class="dim small"></p>
+      </div>
       <p id="door-msg" class="msg" role="status"></p>
       <p id="door-hint-line" class="msg dim" hidden></p>
     </section>
@@ -99,7 +161,7 @@
         <button id="btn-unladder" class="danger">はしごを外す</button>
       </div>
       <div id="unladder-confirm" class="confirm" hidden>
-        <p>いま外すと、この部屋は終わります。</p>
+        <p id="unladder-warning">いま外すと、この部屋は終わります。</p>
         <div class="actions">
           <button id="unladder-yes" class="danger">外す</button>
           <button id="unladder-no" class="ghost">やめておく</button>
@@ -120,9 +182,16 @@
     <!-- こもれび -->
     <section class="panel" id="p-voice" hidden aria-label="こもれび">
       <div class="panel-head"><h2>こもれび</h2><button class="close" data-close>とじる</button></div>
-      <p class="dim">声は、再生したときだけ、部屋の重さに足る。字幕はいつでも読める。</p>
+      <p class="dim" id="voice-lead">声は、再生したときだけ、部屋の重さに足る。字幕はいつでも読める。</p>
       <ul id="voice-list" class="voice-list"></ul>
       <p id="voice-msg" class="msg" role="status"></p>
+    </section>
+
+    <!-- 台帳 -->
+    <section class="panel" id="p-ledger" hidden aria-label="台帳">
+      <div class="panel-head"><h2>台帳</h2><button class="close" data-close>とじる</button></div>
+      <div id="ledger-body"></div>
+      <div class="notice-tools"><button id="btn-ledger-voice" class="ghost">声で読む</button></div>
     </section>
 
     <!-- 結ぶ（ハブ） -->

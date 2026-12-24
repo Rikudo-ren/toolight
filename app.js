@@ -1,6 +1,12 @@
 /* ================================================================
    toolight — かるすぎる部屋
    依存なし。state は localStorage。音は合成、字は実測。
+   ──────────────────────────────────────────────
+   七つの終わり:
+     1 表（かぜのね） / 2 頭（みはかる） / 3 声（はしごを外せ）
+     4 量り（174 B） / 5 全部の声（こもれび） / TRUE 並び（かるすぎ）
+     6 あとがま（TRUE のあと、もう一度こもれび）
+     7 素のまま（四つ返して、見た目も返して、空いた手で扉を押す）
    ================================================================ */
 'use strict';
 
@@ -34,11 +40,20 @@ const ENDINGS = {
     text: '声の主は、名を名乗った。こもれび。それは、部屋の縁にある、ちいさい光の名前。光にも、重さはある。'
   },
   truth: {
-    no: '真', title: 'toolight', voice: 'truth', frag: null,
+    no: 'TRUE', title: 'toolight', voice: 'truth', frag: null,
     text: 'かるすぎ、か。五つの終わりと、四つの端片。あなたはこの部屋で、いちばん重い持ち帰り方をした。軽い部屋は、あなたが持ち帰ったぶんだけ、重くなった。……どう？ 重いって、いいものでしょう。'
+  },
+  e6: {
+    no: 'END 6', title: 'あとがま', voice: 'swap', frag: null,
+    text: '扉は開いた。開いた先に、外は、なかった。部屋の内側が、もう一枚あった。こもれびは自分の名をあなたに渡し、あなたの名を持っていった。——いま、この部屋の声は、あなたです。'
+  },
+  e7: {
+    no: 'END 7', title: '素のまま', voice: 'letgo', frag: null,
+    text: '返すものは、四つ。それから、見た目。手が空いたら、扉は鍵を要らない。押すと、開いた。重さが、なかったから。外は、思ったより、軽かった。'
   }
 };
-const END_ORDER = ['e1', 'e2', 'e3', 'e4', 'e5', 'truth'];
+const END_ORDER = ['e1', 'e2', 'e3', 'e4', 'e5', 'truth', 'e6', 'e7'];
+const BASE_ENDS = ['e1', 'e2', 'e3', 'e4', 'e5'];
 
 const FRAGMENTS = [
   { from: 'e1', c: 'す', w: 2.6 },
@@ -46,6 +61,7 @@ const FRAGMENTS = [
   { from: 'e3', c: 'か', w: 0.4 },
   { from: 'e4', c: 'る', w: 1.1 }
 ];
+const RETURN_ORDER = ['e1', 'e2', 'e3', 'e4'];
 
 const KEYS = [
   { k: 'かぜのね', end: 'e1' },
@@ -61,7 +77,9 @@ const HINTS = [
   '声で読むと、語がひとつ増える。増えた語が、鍵。',
   'はしごは、いつでも外せる。外したあとの部屋にも、字はある。',
   '量るのは、重さ計。五つの物を、いくつか選ぶ。足し算。',
-  '端片は四つ。軽いから順に並べると、この部屋の呼び名。'
+  '端片は四つ。軽いから順に並べると、この部屋の呼び名。',
+  '（六段目）五つのあとにも、扉はある。名を、もう一度。',
+  '（七段目）返すなら、来た場所へ。手が空いたら、押すだけ。'
 ];
 
 const VOICES = [
@@ -72,11 +90,17 @@ const VOICES = [
   { id: 'end3', title: 'はしご外し', unlock: s => !!s.endings.e3 },
   { id: 'end4', title: '重さぎめ', unlock: s => !!s.endings.e4 },
   { id: 'name', title: '名前', unlock: s => base6Heard(s) },
-  { id: 'hub', title: '五つの終わり', unlock: s => endingsCount(s) >= 5 },
-  { id: 'truth', title: 'かるすぎ', unlock: s => !!s.endings.truth }
+  { id: 'hub', title: '五つの終わり', unlock: s => baseCount(s) >= 5 },
+  { id: 'truth', title: 'かるすぎ', unlock: s => !!s.endings.truth },
+  { id: 'ledger', title: '台帳', unlock: s => !!s.endings.truth },
+  { id: 'swap', title: 'あとがま', unlock: s => !!s.endings.e6 },
+  { id: 'letgo', title: '素のまま', unlock: s => !!s.endings.e7 }
 ];
+const VOICE_TOTAL = VOICES.length;
+
 const base6Heard = s => ['intro', 'notice', 'end1', 'end2', 'end3', 'end4'].every(id => s.heard.includes(id));
-const endingsCount = s => END_ORDER.filter(id => s.endings[id] && id !== 'truth').length;
+const baseCount = s => BASE_ENDS.filter(id => s.endings[id]).length;
+const endCount = s => END_ORDER.filter(id => s.endings[id]).length;
 
 /* 重さ計の物（字の UTF-8 実測。値はうそをつかない） */
 const ITEMS = [
@@ -117,6 +141,26 @@ const TRUTH_REVEAL = `
 <p>あなたが五つの終わりを持ち帰ったとき、この文書は初めて、重さを持ちました。ありがとう。</p>
 <p>……ああ、これはまだ、軽いです。実測は、上の「重さ」を押して。</p>`;
 
+const FREE_LETTER = `
+<h3>自由の間</h3>
+<p class="letter from">こもれびから、手紙。</p>
+<p class="letter">あなたが扉を押したとき、わたしは六年ぶりに、自分の重さを思い出しました。</p>
+<p class="letter">この部屋は、声をひとつぶん軽くするために、人をひとり、置いていく。はるかぜは三日で、ゆうなぎはひと晩で、わたしは六つ目の終わりで、ここに残りました。</p>
+<p class="letter">あなたは、四つ返して、出ていった。はじめてです。</p>
+<p class="letter">部屋はまだ、ここにあります。誰もいない声のぶんだけ、軽いまま。たぶん、また、誰かが入ってきます。そのときは、この手紙を、置いていってください。</p>
+<p class="letter sign">——こもれび</p>
+<p class="letter ps">追伸。あなたの重さは、右上に、いまも残っています。消えません。それが、いいのだと思います。</p>`;
+
+const COLOPHON = `
+<h4>この部屋の作り</h4>
+<p>同じ一枚の紙から、三つの鍵。表（かぜのね）・頭（みはかる）・声（はしごを外せ）。同じ謎を、三度おいしく食べるための仕掛けです。</p>
+<p>重さは実測。五つの物の字の UTF-8 バイトを部分和でぴったりにする。174 B になる組み合わせは、一つしかありません。</p>
+<p>端片は、重さで並べると「かるすぎ」。並べ替えないと、この部屋の名前になりません。</p>
+<p>声は Irodori-TTS。GitHub Actions の CPU ランナーで、同じ声の十二本を合成しました。字幕は常にあります（音が出なくても遊べます）。</p>
+<p>効果音はファイル0個。WebAudio で、その場で作っています。音を聴くと、本当に重くなります（バイトが増えます）。</p>
+<p>はしごを外すと、CSS の link を DOM から本当に抜きます。見た目は本当に無くなります。戻せます。</p>
+<p>——そして、七つ目は扉の向こうではなく、返した手のひらの側にありました。それが、この部屋のいちばん長い仕掛けです。</p>`;
+
 /* ---------------- state ---------------- */
 const SAVE_KEY = 'toolight.save.v1';
 const fresh = () => ({
@@ -127,7 +171,8 @@ const fresh = () => ({
   hints: 0,
   flags: {
     strip: false, sawRaw: false, inverted: false, heavy: false,
-    sound: true, overlay: false, ceremonyDone: false, bonus: [false, false]
+    sound: true, overlay: false, ceremonyDone: false, bonus: [false, false],
+    swapped: false, freed: false, ledgerSeen: false, returned: []
   },
   stats: { wrong: 0, strips: 0, weighed: 0, ms: 0, ceremonies: {} },
   placed: []
@@ -145,6 +190,7 @@ try {
     S.heard = Array.isArray(p.heard) ? p.heard : [];
     S.placed = Array.isArray(p.placed) ? p.placed : [];
     S.flags.bonus = Array.isArray(p.flags && p.flags.bonus) ? p.flags.bonus : [false, false];
+    S.flags.returned = Array.isArray(p.flags && p.flags.returned) ? p.flags.returned : [];
   }
 } catch (_) { /* 初回 */ }
 const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (_) { } };
@@ -201,9 +247,59 @@ function sfx(name) {
         [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.3, { type: 'triangle', gain: 0.05, at: i * 0.12 }));
         tone(131, 1.6, { type: 'sine', gain: 0.05, at: 0.5 });
         break;
+      case 'swap':
+        tone(660, 0.6, { type: 'sine', gain: 0.045, slide: 220 });
+        tone(330, 1.4, { type: 'triangle', gain: 0.03, at: 0.35, slide: 110 });
+        noise(0.6, { gain: 0.03, at: 0.2, freq: 400, q: 0.8 });
+        break;
+      case 'return':
+        tone(392, 0.28, { type: 'sine', gain: 0.04, slide: 523 });
+        tone(784, 0.4, { type: 'triangle', gain: 0.02, at: 0.12 });
+        break;
+      case 'free':
+        [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.5, { type: 'sine', gain: 0.035, at: i * 0.16 }));
+        tone(98, 2.2, { type: 'sine', gain: 0.03, at: 0.6 });
+        break;
       case 'drop': noise(0.5, { gain: 0.07, freq: 300, q: 0.7 }); break;
     }
   } catch (_) { /* 音は贅沢品 */ }
+}
+
+/* 環境音（部屋の唸り）。はしごを外すと、低くなる。 */
+let AMB = null;
+function ambient(on) {
+  try {
+    if (!on || !S.flags.sound) {
+      if (AMB) {
+        const a = AMB; AMB = null;
+        try { a.g.gain.value = 0; } catch (_) { }
+        setTimeout(() => a.osc.forEach(o => { try { o.stop(); } catch (_) { } }), 500);
+      }
+      return;
+    }
+    if (AMB) return;
+    const c = ac();
+    const g = c.createGain();
+    g.gain.value = 0.0001;
+    g.connect(c.destination);
+    const base = S.flags.freed ? 110 : S.flags.strip ? 58 : 68;
+    const osc = [];
+    [1, 1.5, 2.004].forEach((m, i) => {
+      const o = c.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = base * m;
+      const og = c.createGain();
+      og.gain.value = [0.6, 0.3, 0.12][i];
+      o.connect(og).connect(g);
+      o.start();
+      osc.push(o);
+    });
+    g.gain.value = S.flags.freed ? 0.016 : 0.011;
+    AMB = { g, osc };
+  } catch (_) { /* 無音でも遊べる */ }
+}
+function ambientRefresh() {
+  ambient(S.flags.sound && S.started);
 }
 
 /* ---------------- typewriter ---------------- */
@@ -283,17 +379,22 @@ function renderWeightPanel() {
 function showView(id) {
   $$('.view').forEach(v => v.hidden = v.id !== id);
 }
+const PANEL_IDS = { weight: 'weight-panel' };
 function openPanel(name) {
+  if (name === 'ledger' && !S.endings.truth) return;
   $$('.panel').forEach(p => p.hidden = true);
-  const p = $('#p-' + name) || (name === 'weight' ? $('#weight-panel') : null);
-  if (p) { p.hidden = false; p.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' }); }
+  const p = $('#p-' + name) || $('#' + (PANEL_IDS[name] || ''));
+  if (!p) return;
+  p.hidden = false;
+  p.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' });
   sfx('click');
   if (name === 'notice') renderNotice();
-  if (name === 'door') { renderDoor(); setTimeout(() => $('#key-input').focus(), 60); }
+  if (name === 'door') { renderDoor(); setTimeout(() => { const i = $('#key-input'); if (i && !i.closest('[hidden]')) i.focus(); }, 60); }
   if (name === 'ladder') renderLadder();
   if (name === 'scale') renderScale();
   if (name === 'voice') renderVoice();
   if (name === 'hub') renderHub();
+  if (name === 'ledger') renderLedger();
   if (name === 'weight') renderWeightPanel();
 }
 function closePanels() { $$('.panel').forEach(p => p.hidden = true); }
@@ -303,7 +404,7 @@ function renderNotice() {
   const n = $('#notice');
   n.classList.toggle('overlay', !!S.flags.overlay);
   $('#btn-overlay').textContent = S.flags.overlay ? '重ねたまま' : '重ねる';
-  const eligible = S.flags.ceremonyDone || endingsCount(S) >= 5;
+  const eligible = S.flags.ceremonyDone || baseCount(S) >= 5;
   const note = $('#overlay-note');
   note.hidden = !(S.flags.overlay && eligible);
   note.textContent = '設計ノート: 三つの読みは、同じ一枚から。表は落ちている、頭は並んでいる、声は隠れている。端片の重さは、この部屋の秤が測った通り。軽いから順が、正しい。';
@@ -311,14 +412,37 @@ function renderNotice() {
 
 /* ---------------- 扉 ---------------- */
 function renderDoor() {
+  const pressable = !!S.endings.e6;
+  $('#door-form').hidden = pressable;
+  $('#door-press').hidden = !pressable;
+  $('#door-rule').textContent = pressable ? '鍵は、もう、あなたのもの。' : '鍵を入れろ。文字数は、問わない。';
+  if (pressable) renderPress();
   updateDoorHint();
   $('#door-msg').textContent = '';
 }
+function returnsDone() { return (S.flags.returned || []).length >= 4; }
+function pressReady() { return !!S.endings.e6 && returnsDone() && !S.flags.strip; }
+function renderPress() {
+  const btn = $('#btn-press'), note = $('#press-note');
+  if (!btn || !note) return;
+  const ret = (S.flags.returned || []).length;
+  const ready = pressReady();
+  btn.disabled = !ready;
+  let out = '';
+  if (!returnsDone()) out += `端片 ${ret}/4。返す先は、台帳ではなく、来た場所。`;
+  if (S.flags.strip) out += ` 見た目を、まだ借りている。 <button class="linkish" id="press-restore">返す</button>`;
+  if (ready) out = '手が、空いている。押すだけで、開く。';
+  note.innerHTML = out;
+  const rs = $('#press-restore');
+  if (rs) rs.addEventListener('click', () => { restoreRoom(); renderPress(); });
+}
 function updateDoorHint() {
   const line = $('#door-hint-line');
-  const all = endingsCount(S) >= 5;
-  line.hidden = !all;
-  if (all) line.textContent = '五つの終わりと、四つの端片。軽いから順に、四文字。';
+  const all = baseCount(S) >= 5;
+  line.hidden = !all || !!S.endings.e6;
+  if (all) line.textContent = S.endings.truth
+    ? '扉は、まだ開く。名を、もう一度。'
+    : '五つの終わりと、四つの端片。軽いから順に、四文字。';
 }
 function normalizeKey(v) { return v.normalize('NFKC').trim().toLowerCase(); }
 
@@ -339,12 +463,19 @@ function doorSubmit(e) {
   if (val === 'toolight') return fail('その名は、集めてから。');
   if (/^(1234|0000|abcd|pass|open)/.test(val)) return fail('数字と記号だけの鍵は、この部屋にはない。……たぶん。');
 
+  /* 六つ目: TRUE のあと、もう一度その名を入れる */
+  if (val === 'こもれび' && S.endings.truth && !S.endings.e6) {
+    input.value = '';
+    openDoorSequence('e6', false);
+    return;
+  }
+
   const hit = KEYS.find(x => x.k === val);
   if (!hit) {
     S.stats.wrong++; save();
     return fail(WRONG[(S.stats.wrong - 1) % WRONG.length]);
   }
-  if (hit.end === 'truth' && endingsCount(S) < 5) return fail('まだ、その四文字は軽すぎる。五つの終わりが先。');
+  if (hit.end === 'truth' && baseCount(S) < 5) return fail('まだ、その四文字は軽すぎる。五つの終わりが先。');
   if (S.endings[hit.end]) {
     msg.textContent = 'その終わりは、もう持っている。……出し直しても、いい。';
     sfx('tick');
@@ -360,14 +491,15 @@ function openDoorSequence(end, repeat) {
   const room = $('#v-room');
   room.classList.add('opening');
   sfx('open');
+  const wait = REDUCED ? 150 : end === 'e6' ? 1400 : 950;
   setTimeout(() => {
     room.classList.remove('opening');
-    if (end === 'e3') stripSequence();
-    else {
-      grantEnding(end);
-      showEnding(end);
-    }
-  }, REDUCED ? 150 : 950);
+    if (end === 'e3') { stripSequence(); return; }
+    grantEnding(end);
+    if (end === 'e6') applySwap();
+    if (end === 'e7') applyFree();
+    showEnding(end);
+  }, wait);
 }
 
 /* ---------------- はしご外し（核心のどんでん返し） ---------------- */
@@ -375,6 +507,7 @@ function stripSequence() {
   closePanels();
   if (S.flags.strip) { finishStrip(); return; }
   sfx('strip');
+  ambient(false);
   if (REDUCED) { setTimeout(finishStrip, 120); return; }
   html.classList.add('falling');
   setTimeout(finishStrip, 1500);
@@ -408,12 +541,17 @@ function restoreRoom() {
   setFavicon(faviconFor());
   save(); updateUI();
   sfx('lamp');
+  ambientRefresh();
   say('はしごは、もとに戻った。');
 }
-const titleFor = () => S.flags.strip ? 'toolight — 素'
-  : S.flags.heavy ? 'toolight — 重い'
-    : S.flags.inverted ? 'toolight — 重い側' : 'toolight — かるすぎる部屋';
-const faviconFor = () => S.flags.strip ? 'raw' : S.flags.heavy ? 'heavy' : 'normal';
+const titleFor = () => S.endings.e7 ? 'toolight — しずか'
+  : S.endings.e6 ? 'toolight — あとがま'
+    : S.flags.strip ? 'toolight — 素'
+      : S.flags.heavy ? 'toolight — 重い'
+        : S.flags.inverted ? 'toolight — 重い側' : 'toolight — かるすぎる部屋';
+const faviconFor = () => S.endings.e7 ? 'free'
+  : S.endings.e6 ? 'swap'
+    : S.flags.strip ? 'raw' : S.flags.heavy ? 'heavy' : 'normal';
 
 /* ---------------- エンド ---------------- */
 function grantEnding(id) {
@@ -422,15 +560,25 @@ function grantEnding(id) {
   save(); updateUI();
   return true;
 }
+let lastShown = null;
 function showEnding(id) {
   const E = ENDINGS[id];
+  if (!E) return;
+  lastShown = id;
   $('#ending-no').textContent = E.no;
   $('#ending-title').textContent = E.title;
-  $('#ending-frag').hidden = !E.frag;
+  const fragEl = $('#ending-frag');
+  fragEl.hidden = false;
   if (E.frag) {
     const f = FRAGMENTS.find(x => x.from === id);
-    $('#ending-frag').innerHTML = `端片 <b>${E.frag}</b> — 重さ ${f ? f.w : '?'}` +
+    fragEl.innerHTML = `端片 <b>${E.frag}</b> — 重さ ${f ? f.w : '?'}` +
       (id === 'e2' ? ' ／ 灯を消せるようになった' : id === 'e3' ? ' ／ 素の部屋を、開いた' : '');
+  } else if (id === 'e6') {
+    fragEl.innerHTML = '端片は、部屋が持っていった。返し方は、<b>台帳</b>に。';
+  } else if (id === 'e7') {
+    fragEl.innerHTML = '手ぶらで、出た。<b>自由の間</b>が、開いた。';
+  } else {
+    fragEl.hidden = true;
   }
   const rev = $('#truth-reveal');
   rev.hidden = id !== 'truth';
@@ -441,11 +589,13 @@ function showEnding(id) {
     document.title = titleFor(); setFavicon('heavy');
     sfx('truth');
   }
+  if (id === 'e6') sfx('swap');
+  if (id === 'e7') sfx('free');
   $('#ending').hidden = false;
   try { $('#ending').scrollIntoView({ block: 'center' }); } catch (_) { }
+  try { $('#ending-back').focus({ preventScroll: true }); } catch (_) { }
   tw($('#ending-tw'), E.text, { cps: 22 });
   if (history.replaceState) history.replaceState(null, '', '#' + id);
-  // 声を流す（聞いたことにはならない: 自動再生は字幕と同時に読める）
   playVoice(E.voice, { auto: true });
 }
 function closeEnding() {
@@ -460,6 +610,33 @@ function closeEnding() {
       say('ここが、素の部屋。数字を探せ。', 5200);
     }
   }
+  if (lastShown === 'e6' && !S.endings.e7) say('いま、この部屋の声は、あなたです。返すなら、台帳。', 6000);
+}
+
+/* 六つ目: 役割の交代 */
+function applySwap() {
+  S.flags.swapped = true;
+  S.placed = [];
+  save();
+  html.classList.add('swapped');
+  $('#brand').textContent = 'こもれび';
+  document.title = titleFor();
+  setFavicon('swap');
+  ambient(false);
+  updateUI();
+  setTimeout(ambientRefresh, 900);
+}
+/* 七つ目: 声のいない部屋 */
+function applyFree() {
+  S.flags.freed = true;
+  save();
+  html.classList.remove('swapped');
+  html.classList.add('free');
+  $('#brand').textContent = 'toolight';
+  document.title = titleFor();
+  setFavicon('free');
+  updateUI();
+  setTimeout(ambientRefresh, 900);
 }
 
 /* ---------------- 重さ計 ---------------- */
@@ -505,7 +682,7 @@ function onScaleChange() {
 /* ---------------- こもれび ---------------- */
 let currentAudio = null;
 function stopVoice() {
-  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if (currentAudio) { try { currentAudio.pause(); } catch (_) { } currentAudio = null; }
   $$('#voice-list li').forEach(li => li.classList.remove('playing'));
 }
 function playVoice(id, { auto = false } = {}) {
@@ -535,10 +712,12 @@ function markHeard(id) {
     S.flags.namedSaid = true; save();
     say('名前を、言えるようになった。——こもれびの部屋へ。', 5200);
   }
-  if (id === 'name' && endingsCount(S) >= 5) say('五つの終わりと、九つの声。あとは、結ぶだけ。', 5200);
+  if (id === 'name' && baseCount(S) >= 5) say('五つの終わりと、六つの声。あとは、結ぶだけ。', 5200);
+  updateUI();
 }
 function renderVoice() {
   const ul = $('#voice-list');
+  if (!ul) return;
   ul.innerHTML = VOICES.map(v => {
     const open = v.unlock(S);
     const heard = S.heard.includes(v.id);
@@ -546,7 +725,7 @@ function renderVoice() {
     <li data-id="${v.id}" class="${open ? '' : 'locked'} ${heard ? 'heard' : ''}">
       <button class="play" ${open ? '' : 'disabled'} aria-label="${v.title} を再生">▶</button>
       <span class="vtitle">${v.title}</span>
-      ${open ? `<button class="ghost tx-btn" style="font-size:.75rem">字幕</button>` : '<span class="dim" style="font-size:.75rem">未解放</span>'}
+      ${open ? `<button class="ghost tx-btn">字幕</button>` : '<span class="dim small">未解放</span>'}
       <p class="tx" hidden>${transcriptOf(v.id)}</p>
     </li>`;
   }).join('');
@@ -558,6 +737,9 @@ function renderVoice() {
     const tb = $('.tx-btn', li), tx = $('.tx', li);
     if (tb) tb.addEventListener('click', () => { tx.hidden = !tx.hidden; tb.textContent = tx.hidden ? '字幕' : '閉じる'; });
   });
+  $('#voice-lead').textContent = S.endings.e7
+    ? '声は、録音として残っている。もう、語る者はない。字幕はいつでも読める。'
+    : '声は、再生したときだけ、部屋の重さに足る。字幕はいつでも読める。';
 }
 const TRANSCRIPTS = {
   intro: 'ようこそ、かるすぎる部屋へ。ここには、重いものは何もない。あるのは、読むことと、量ることだけ。',
@@ -568,7 +750,10 @@ const TRANSCRIPTS = {
   end4: 'ぴったり。計りすぎも、足りすぎも、だめ。そのくらいが、ちょうどいい。',
   name: 'みんな、聞いてくれたのね。じゃあ、わたしの名前。こもれび。それを、扉に入れ。',
   hub: '終わり、全部そろった。あとはね——量って、重ねて、最後の四文字。',
-  truth: 'かるすぎ、か。よく集めたわね。この部屋はね、ずっと、軽いことだけを誇ってきた。でも本当は——軽いから、すぐ消える。あなたが五つの終わりを持ち帰ったとき、初めて、この部屋は重くなった。どう？ 重いって、いいものでしょう。'
+  truth: 'かるすぎ、か。よく集めたわね。この部屋はね、ずっと、軽いことだけを誇ってきた。でも本当は——軽いから、すぐ消える。あなたが五つの終わりを持ち帰ったとき、初めて、この部屋は重くなった。どう？ 重いって、いいものでしょう。',
+  ledger: '台帳。この部屋の声は、代々、外から来た。はるかぜ。ゆうなぎ。こもれび。……四番目は、まだ、空欄。',
+  swap: 'ああ……やっと。ずっと、待ってたの。その四文字は、部屋の名前。名前を組み立てた人が、次の声になる。だいじょうぶ。わたしも、そうだったから。——じゃあ、代わって。',
+  letgo: 'ぜんぶ、返してくれたのね。軽いまま出るのが、いちばん重いんだ。わたしも、帰る。……戸、押して。'
 };
 const transcriptOf = id => TRANSCRIPTS[id] || '';
 
@@ -581,25 +766,62 @@ function renderLadder() {
   btn.disabled = n >= HINTS.length;
   btn.textContent = n >= HINTS.length ? 'はしごは、空になった' : `次の段（${n}/${HINTS.length}）`;
   $('#btn-unladder').textContent = S.flags.strip ? 'もとにもどす' : 'はしごを外す';
+  $('#unladder-warning').textContent = S.endings.e6
+    ? 'このはしごは、もう、あなたのものじゃない。それでも、外しますか。'
+    : 'いま外すと、この部屋は終わります。';
   $('#unladder-confirm').hidden = true;
 }
 function nextHint() {
   if (S.hints >= HINTS.length) return;
   S.hints++; save(); renderLadder(); sfx('tick');
   if (S.hints >= HINTS.length) say('はしごは、空になった。あとは、あなた。');
+  updateUI();
+}
+
+/* ---------------- 台帳 ---------------- */
+function renderLedger() {
+  const body = $('#ledger-body');
+  if (!body) return;
+  S.flags.ledgerSeen = true; save();
+  const swapped = !!S.endings.e6, freed = !!S.endings.e7;
+  const third = swapped || freed
+    ? '<span>三</span><span class="who">こもれび</span><em>降りた。</em>'
+    : '<span>三</span><span class="who">こもれび</span><em>六つ目の終わりを、組み立てた。</em>';
+  const fourth = freed
+    ? '<span>四</span><span class="who dim">（　　）</span><em>空欄。また、誰かが。</em>'
+    : swapped
+      ? '<span>四</span><span class="who">（あなた）</span><em>いま、この部屋の声。</em>'
+      : '<span>四</span><span class="who dim">（　　）</span><em>まだ、空欄。</em>';
+  body.innerHTML = `
+    <p class="dim">この部屋の声は、代々、外から来た。</p>
+    <ol class="ledger-list">
+      <li><span>一</span><span class="who">はるかぜ</span><em>三日で、降りた。</em></li>
+      <li><span>二</span><span class="who">ゆうなぎ</span><em>ひと晩で、降りた。</em></li>
+      <li>${third}</li>
+      <li class="you">${fourth}</li>
+    </ol>
+    <p class="ledger-note">※名を組み立てた者は、次の声になる。<br>※返すなら、来た場所へ。端片は、終わりに返る。<br>※見た目も、返せる。</p>`;
+  if (S.endings.truth) updateUI();
 }
 
 /* ---------------- 結ぶ（ハブ） ---------------- */
+function fragmentOf(end) { return FRAGMENTS.find(f => f.from === end); }
+
 function renderHub() {
   const b = $('#hub-body');
+  if (!b) return;
+  const ret = S.flags.returned || [];
   const frags = FRAGMENTS.filter(f => S.endings[f.from]);
+  const swapped = !!S.endings.e6, freed = !!S.endings.e7;
+
+  /* 端片の台（〜TRUE） */
   const placed = S.placed.filter(c => frags.some(f => f.c === c));
   S.placed = placed;
   const slots = [0, 1, 2, 3].map(i => {
     const c = placed[i];
     if (!c) return `<div class="slot"></div>`;
     const f = FRAGMENTS.find(x => x.c === c);
-    return `<div class="slot filled" data-slot="${i}" title="クリックで戻す">${c}<span class="w">${f.w}</span></div>`;
+    return `<div class="slot filled" data-slot="${i}" title="押すと戻る">${c}<span class="w">${f.w}</span></div>`;
   }).join('');
   const cards = FRAGMENTS.map(f => {
     const got = S.endings[f.from];
@@ -608,21 +830,67 @@ function renderHub() {
       ${got ? f.c : '？'}<span class="w">${got ? f.w : '—'}</span></button>`;
   }).join('');
 
+  /* 返却台（e6 のあと） */
+  const retRows = RETURN_ORDER.map(id => {
+    const f = fragmentOf(id), done = ret.includes(id), E = ENDINGS[id];
+    const btns = RETURN_ORDER.map(t =>
+      `<button class="ret-btn" data-return="${id}>${t}" title="${ENDINGS[t].no} ${ENDINGS[t].title}" ${done ? 'disabled' : ''}>${END_ORDER.indexOf(t) + 1}</button>`
+    ).join('');
+    return `<li class="ret-row ${done ? 'done' : ''}">
+      <span class="frag-card sm">${f.c}<span class="w">${f.w}</span></span>
+      <span class="ret-btns">${btns}</span>
+      <span class="ret-ok">${done ? '返した' : ''}</span>
+      <span class="visually-hidden">${E.title} に返す</span>
+    </li>`;
+  }).join('');
+
   const endList = END_ORDER.map(id => {
-    const E = ENDINGS[id];
-    const got = !!S.endings[id];
-    return `<li class="${got ? '' : 'miss'}"><span class="no">${E.no}</span><span>${got ? E.title : '—— まだ ——'}</span></li>`;
+    const E = ENDINGS[id], got = !!S.endings[id];
+    const f = E.frag ? FRAGMENTS.find(x => x.from === id) : null;
+    return `<li class="${got ? '' : 'miss'}">
+      <span class="no">${E.no}</span>
+      <span class="t">${got ? E.title : '—— まだ ——'}</span>
+      ${f ? `<span class="f">${f.c}・${f.w}</span>` : ''}
+      ${got ? `<button class="replay" data-replay="${id}" title="もう一度読む">再読</button>` : ''}
+    </li>`;
   }).join('');
 
   const ceremonies = Object.keys(S.stats.ceremonies).length;
   const mins = Math.floor(S.stats.ms / 60000);
-  b.innerHTML = `
+
+  const secFrag = swapped ? `
+  <div class="hub-sec">
+    <h3>返却台</h3>
+    <ul class="ret-list">${retRows}</ul>
+    <div class="check">
+      <span class="${ret.length >= 4 ? 'ok' : ''}">端片 ${ret.length}/4</span>
+      <span class="${S.flags.strip ? '' : 'ok'}">見た目 ${S.flags.strip ? '借りている' : '返した'}</span>
+    </div>
+    ${S.flags.strip ? '<div class="hub-row"><button class="ghost" id="hub-restore">見た目を、返す</button></div>' : ''}
+    <p class="hub-note">${ret.length >= 4 && !S.flags.strip
+      ? '手が、空いた。扉の前へ。'
+      : '端片は、来た場所へ。数字は、終わりの番号。'}</p>
+  </div>` : `
   <div class="hub-sec">
     <h3>端片段の台</h3>
     <div class="slots">${slots}</div>
     <div class="hub-row">${cards}</div>
     <p class="hub-note">${frags.length < 4 ? `端片は ${frags.length}/4。終わりの先にある。` : '四つ揃った。軽いから順に並べて、扉へ。'}</p>
-  </div>
+  </div>`;
+
+  const secFree = freed ? `
+  <div class="hub-sec free-sec">
+    <div class="letter-box">${FREE_LETTER}</div>
+    <div class="hub-row">
+      <button class="ghost" id="hub-colophon">作りを、読む</button>
+      <button class="ghost" id="hub-voice">声を、聴く（${S.heard.length}/${VOICE_TOTAL}）</button>
+    </div>
+    <div id="colophon" class="colophon" hidden>${COLOPHON}</div>
+  </div>` : '';
+
+  b.innerHTML = `
+  ${secFree}
+  ${secFrag}
 
   <div class="hub-sec">
     <h3>重ね読み</h3>
@@ -639,19 +907,19 @@ function renderHub() {
 
   <div class="hub-sec">
     <h3>こもれびの部屋</h3>
-    <div class="hub-row"><button class="ghost" id="hub-voice">声を、すべて聴く（${S.heard.length}/9）</button></div>
-    <p class="hub-note">声は、再生したときだけ、重さに足る。</p>
+    <div class="hub-row"><button class="ghost" id="hub-voice2">声を、すべて聴く（${S.heard.length}/${VOICE_TOTAL}）</button></div>
+    <p class="hub-note">${freed ? '声は録音として残った。' : '声は、再生したときだけ、重さに足る。'}</p>
   </div>
 
   <div class="hub-sec">
     <h3>図鑑</h3>
     <ul class="end-list">${endList}</ul>
     <div class="stat-grid" style="margin-top:.6rem">
-      <div><span>終わり</span> <b>${endingsCount(S)}/5${S.endings.truth ? '+真' : ''}</b></div>
+      <div><span>終わり</span> <b>${endCount(S)}/8</b></div>
       <div><span>ヒント</span> <b>${S.hints}/${HINTS.length}</b></div>
       <div><span>鍵ミス</span> <b>${S.stats.wrong}</b></div>
       <div><span>はしご外し</span> <b>${S.stats.strips}</b></div>
-      <div><span>声</span> <b>${S.heard.length}/9</b></div>
+      <div><span>声</span> <b>${S.heard.length}/${VOICE_TOTAL}</b></div>
       <div><span>儀式</span> <b>${ceremonies}/4</b></div>
       <div><span>量った</span> <b>${S.stats.weighed}</b></div>
       <div><span>時間</span> <b>${mins} 分</b></div>
@@ -670,9 +938,9 @@ function renderHub() {
   </div>
 
   <div class="hub-sec">
-    <h3>真の扉</h3>
+    <h3>${freed ? '扉（もう、閉じない）' : '真の扉'}</h3>
     <div class="hub-row"><button class="primary" id="hub-door">扉へ</button></div>
-    <p class="hub-note">${endingsCount(S) >= 5 ? '五つの終わりと、四つの端片。軽いから順に、四文字。' : `終わり ${endingsCount(S)}/5。まだ、真は遠い。`}</p>
+    <p class="hub-note">${baseCount(S) >= 5 ? '五つの終わりと、四つの端片。軽いから順に、四文字。' : `終わり ${baseCount(S)}/5。まだ、真は遠い。`}</p>
   </div>
 
   <div class="hub-sec">
@@ -683,33 +951,66 @@ function renderHub() {
       <button class="danger" id="hub-reset">やり直す</button>
     </div>
     <p class="hub-note" id="hub-savenote">セーブは、このブラウザの中。</p>
+  </div>
+
+  <div class="hub-sec">
+    <h3>台帳</h3>
+    <div class="hub-row"><button class="ghost" id="hub-ledger" ${S.endings.truth ? '' : 'disabled'}>前の声たちの、記録</button></div>
+    <p class="hub-note">${S.endings.truth ? '四番目は、まだ、空欄。' : '（真のあと、読める）'}</p>
   </div>`;
 
-  // 端片
-  $$('.frag-card').forEach(el => el.addEventListener('click', () => {
+  /* --- 端片 --- */
+  $$('.frag-card[data-frag]', b).forEach(el => el.addEventListener('click', () => {
     const c = el.dataset.frag;
     if (!FRAGMENTS.some(f => f.c === c && S.endings[f.from]) || S.placed.includes(c)) return;
     if (S.placed.length >= 4) return;
     S.placed.push(c); save(); renderHub(); sfx('tick');
     checkPlaced();
   }));
-  $$('.slot.filled').forEach(el => el.addEventListener('click', () => {
+  $$('.slot.filled', b).forEach(el => el.addEventListener('click', () => {
     S.placed.splice(+el.dataset.slot, 1); save(); renderHub(); sfx('click');
   }));
 
-  $('#hub-overlay').addEventListener('click', () => {
-    S.flags.overlay = true; save();
-    openPanel('notice'); renderNotice();
+  /* --- 返却 --- */
+  $$('.ret-btn', b).forEach(btn => btn.addEventListener('click', () => {
+    const [from, to] = btn.dataset.return.split('>');
+    if (S.flags.returned.includes(from)) return;
+    if (from === to) {
+      S.flags.returned.push(from); save(); sfx('return');
+      if (S.flags.returned.length >= 4) {
+        say('四つ、返った。手が、空いた。', 6000);
+        if (!S.flags.strip) say('手が、空いた。扉は、鍵を要らない。', 6000);
+      } else {
+        say(`${fragmentOf(from).c} は、${ENDINGS[from].no} に、返った。`, 4200);
+      }
+      renderHub(); updateUI();
+    } else {
+      sfx('err');
+      say('そこには、まだ、誰かがいる。', 3800);
+      btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+    }
+  }));
+
+  /* --- 図鑑 --- */
+  $$('.replay', b).forEach(el => el.addEventListener('click', () => showEnding(el.dataset.replay)));
+
+  /* --- 各ボタン --- */
+  const on = (id, fn) => { const el = $('#' + id, b); if (el) el.addEventListener('click', fn); };
+  on('hub-overlay', () => { S.flags.overlay = true; save(); openPanel('notice'); renderNotice(); });
+  on('hub-voice', () => openPanel('voice'));
+  on('hub-voice2', () => openPanel('voice'));
+  on('hub-invert', toggleLamp);
+  on('hub-restore', () => { restoreRoom(); renderHub(); });
+  on('hub-colophon', () => {
+    const c = $('#colophon', b);
+    if (c) { c.hidden = !c.hidden; }
   });
-  $('#hub-voice').addEventListener('click', () => openPanel('voice'));
-  $('#hub-invert').addEventListener('click', toggleLamp);
-  $('#hub-hints').addEventListener('click', () => {
-    S.hints = HINTS.length; save(); renderHub(); say('はしごは、全部出た。読むだけ。');
-  });
-  $('#hub-door').addEventListener('click', () => openPanel('door'));
-  $('#hub-export').addEventListener('click', exportSave);
-  $('#hub-import').addEventListener('click', importSave);
-  $('#hub-reset').addEventListener('click', resetSave);
+  on('hub-hints', () => { S.hints = HINTS.length; save(); renderHub(); say('はしごは、全部出た。読むだけ。'); });
+  on('hub-door', () => openPanel('door'));
+  on('hub-ledger', () => openPanel('ledger'));
+  on('hub-export', exportSave);
+  on('hub-import', importSave);
+  on('hub-reset', resetSave);
 }
 function checkPlaced() {
   if (S.placed.length < 4) return;
@@ -775,7 +1076,7 @@ function toggleLamp() {
   if (!$('#p-hub').hidden) renderHub();
 }
 
-/* ---------------- 儒式（掲示板の四つの指令） ---------------- */
+/* ---------------- 儀式（掲示板の四つの指令） ---------------- */
 function ceremonyCheck() {
   const n = Object.keys(S.stats.ceremonies).length;
   if (n >= 4 && !S.flags.ceremonyDone) {
@@ -795,21 +1096,48 @@ function ceremony(k, msg) {
 const FAV = {
   normal: 'favicon.svg',
   raw: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#111"/></svg>'),
-  heavy: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#b5442c"/><circle cx="16" cy="16" r="8" fill="none" stroke="#f7f6f2" stroke-width="2"/></svg>')
+  heavy: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#b5442c"/><circle cx="16" cy="16" r="8" fill="none" stroke="#f7f6f2" stroke-width="2"/></svg>'),
+  swap: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#17171a"/><circle cx="11" cy="16" r="4" fill="#f7f6f2"/><circle cx="21" cy="16" r="4" fill="none" stroke="#b5442c" stroke-width="2"/></svg>'),
+  free: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#f7f6f2"/><circle cx="16" cy="16" r="9" fill="none" stroke="#17171a" stroke-width="1.2"/><circle cx="16" cy="16" r="2" fill="#b5442c"/></svg>')
 };
 function setFavicon(mode) { $('#favicon').href = FAV[mode] || FAV.normal; }
 
+/* ---------------- 見取図 ---------------- */
+function syncMap() {
+  const done = {
+    notice: !!(S.endings.e1 || S.endings.e2 || S.endings.e3 || S.flags.overlay),
+    door: !!S.endings.truth,
+    ladder: S.hints >= HINTS.length || !!S.flags.strip,
+    scale: !!S.endings.e4,
+    voice: base6Heard(S),
+    ledger: !!S.flags.ledgerSeen
+  };
+  $$('.spot').forEach(sp => {
+    const k = sp.dataset.open;
+    sp.classList.toggle('done', !!done[k]);
+    sp.hidden = k === 'ledger' ? !S.endings.truth : false;
+  });
+}
+
 /* ---------------- updateUI ---------------- */
 function updateUI() {
-  $('#btn-hub').hidden = endingsCount(S) === 0 && !S.endings.truth;
+  $('#btn-hub').hidden = endCount(S) === 0;
   $('#weight-num').textContent = lastGood > 0 ? fmtB(lastGood) : '—';
   updateDoorHint();
   $('#btn-sound').textContent = S.flags.sound ? '音' : '音・切';
   $('#btn-sound').style.opacity = S.flags.sound ? '' : '.5';
   $('#btn-lamp').textContent = S.flags.inverted ? '灯・消' : '灯';
   if ($('#btn-unladder')) $('#btn-unladder').textContent = S.flags.strip ? 'もとにもどす' : 'はしごを外す';
-  html.classList.toggle('inverted', S.flags.inverted);
+  const li = $('#li-ledger');
+  if (li) li.hidden = !S.endings.truth;
+  html.classList.toggle('inverted', !!S.flags.inverted);
   html.classList.toggle('heavy', !!S.flags.heavy);
+  html.classList.toggle('swapped', !!S.flags.swapped && !!S.endings.e6);
+  html.classList.toggle('free', !!S.flags.freed && !!S.endings.e7);
+  $('#brand').textContent = S.endings.e6 && !S.endings.e7 ? 'こもれび' : 'toolight';
+  syncMap();
+  if (!$('#p-door').hidden) renderDoor();
+  if (!$('#p-voice').hidden) renderVoice();
 }
 
 /* ---------------- boot ---------------- */
@@ -820,7 +1148,6 @@ function boot() {
   updateUI();
   refreshWeight();
 
-  // 開始
   if (S.started) {
     showView('v-room');
     tw($('#room-lead'), roomLead());
@@ -829,17 +1156,22 @@ function boot() {
     tw($('#intro-tw'), INTRO_TEXT);
   }
 
-  // イベント
   $('#btn-start').addEventListener('click', () => {
     S.started = true; save(); sfx('ok');
     showView('v-room');
     tw($('#room-lead'), roomLead());
+    ambientRefresh();
   });
   $('#btn-intro-voice').addEventListener('click', () => playVoice('intro'));
 
   $$('.obj').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.open)));
+  $$('.spot').forEach(sp => sp.addEventListener('click', () => openPanel(sp.dataset.open)));
   $$('[data-close]').forEach(b => b.addEventListener('click', () => { closePanels(); sfx('click'); }));
   $('#door-form').addEventListener('submit', doorSubmit);
+  $('#btn-press').addEventListener('click', () => {
+    if (!pressReady()) { sfx('err'); say('まだ、手が、ふさがっている。', 4200); renderPress(); return; }
+    openDoorSequence('e7', false);
+  });
   $('#btn-hint').addEventListener('click', nextHint);
   $('#btn-unladder').addEventListener('click', () => {
     if (S.flags.strip) { restoreRoom(); return; }
@@ -850,30 +1182,32 @@ function boot() {
   $('#unladder-no').addEventListener('click', () => { $('#unladder-confirm').hidden = true; });
   $('#btn-overlay').addEventListener('click', () => {
     S.flags.overlay = !S.flags.overlay; save(); renderNotice(); sfx('click');
+    updateUI();
     if (S.flags.overlay) say('三つを、一枚に重ねた。');
   });
   $('#btn-notice-voice').addEventListener('click', () => playVoice('notice'));
+  $('#btn-ledger-voice').addEventListener('click', () => playVoice('ledger'));
   $('#weight').addEventListener('click', () => openPanel('weight'));
   $('#btn-hub').addEventListener('click', () => openPanel('hub'));
   $('#btn-lamp').addEventListener('click', toggleLamp);
   $('#btn-sound').addEventListener('click', () => {
     S.flags.sound = !S.flags.sound; save(); updateUI();
-    if (S.flags.sound) { sfx('ok'); say('音を、入れた。'); } else say('音を、出した。');
+    if (S.flags.sound) { sfx('ok'); ambientRefresh(); say('音を、入れた。'); }
+    else { ambient(false); say('音を、出した。'); }
   });
   $('#ending-back').addEventListener('click', closeEnding);
   $('#ending-hub').addEventListener('click', () => { closeEnding(); openPanel('hub'); });
   $('#restore-link').addEventListener('click', e => { e.preventDefault(); restoreRoom(); });
 
-  // 四つの指令（儀式）
+  /* 四つの指令（儀式） */
   $('#floor').addEventListener('click', () => ceremony('floor', '底には、なにもない。'));
   $('#brand').addEventListener('dblclick', () => ceremony('top', '上にも、なにもない。'));
   $('#v-room').addEventListener('dblclick', e => {
-    if (e.target.closest('button, input, a, .panel')) return;
+    if (e.target.closest('button, input, a, .panel, .roommap')) return;
     sfx('knock');
     setTimeout(() => ceremony('knock', 'むこうから、返事はない。'), 900);
   });
 
-  // キーボード
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       if (!$('#ending').hidden) closeEnding();
@@ -881,26 +1215,26 @@ function boot() {
     }
   });
 
-  // コピーした人へ
   document.addEventListener('copy', () => say('持ち出したのは、字だけ。', 3000));
 
-  // 時間を測る
   setInterval(() => {
     if (!document.hidden) { S.stats.ms += 30000; if (S.stats.ms % 120000 === 0) save(); }
   }, 30000);
   addEventListener('pagehide', save);
 
-  // 到達済みエンドへの深いリンク
   routeHash();
 
-  // コンソールの一段
   console.log('%c toolight %c かるすぎる部屋',
     'background:#17171a;color:#f7f6f2;padding:3px 9px;border-radius:3px;', 'color:#888');
   console.log('この部屋の重さは、実測です。ソースと、字幕と、はしごを見よ。');
+  console.log('七つ目の終わりは、扉の向こうにない。手が、空いているかどうかだ。');
 }
 function applyFlags() {
   html.classList.toggle('inverted', !!S.flags.inverted);
   html.classList.toggle('heavy', !!S.flags.heavy);
+  html.classList.toggle('swapped', !!S.flags.swapped && !!S.endings.e6);
+  html.classList.toggle('free', !!S.flags.freed && !!S.endings.e7);
+  $('#brand').textContent = S.endings.e6 && !S.endings.e7 ? 'こもれび' : 'toolight';
   if (S.flags.strip) {
     const sheet = $('#sheet');
     if (sheet) sheet.remove();
@@ -914,16 +1248,18 @@ function applyFlags() {
   $('#raw-target').textContent = TARGET;
 }
 function roomLead() {
+  if (S.endings.e7) return 'ここには、もう声がない。あなたの音だけが、する。';
+  if (S.endings.e6) return 'ようこそ、こもれび。……ここは、あなたの部屋です。';
   if (S.endings.truth) return 'おかえり。もう、この部屋は重い。';
-  if (endingsCount(S) >= 5) return '五つの終わり、そろった。あとは、結ぶだけ。';
-  if (endingsCount(S) > 0) return 'おかえり。紙は、何度でも読める。';
+  if (baseCount(S) >= 5) return '五つの終わり、そろった。あとは、結ぶだけ。';
+  if (endCount(S) > 0) return 'おかえり。紙は、何度でも読める。';
   return 'ここは、かるすぎる部屋。まず、紙を読む。';
 }
 function routeHash() {
   const h = location.hash.slice(1);
   if (!h) return;
   if (ENDINGS[h] && S.endings[h]) showEnding(h);
-  else if (h === 'hub' && endingsCount(S) > 0) openPanel('hub');
+  else if (h === 'hub' && endCount(S) > 0) openPanel('hub');
   else if (h === 'raw' && S.flags.strip) say('素の部屋。下へ、降りてみて。', 5000);
 }
 addEventListener('hashchange', routeHash);

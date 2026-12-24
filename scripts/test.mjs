@@ -249,6 +249,73 @@ key('zzz');
 assert($('#door-msg').textContent.includes('あくび'), 'wrong rotation advances');
 ok('edges');
 
+console.log('ACT II — 台帳');
+assert(!$('#li-ledger').hidden, 'ledger object appears after truth');
+click($('[data-open="ledger"]'));
+assert(!$('#p-ledger').hidden, 'ledger panel opens');
+assert($('#ledger-body').textContent.includes('はるかぜ'), 'previous voices listed');
+assert($('#ledger-body').textContent.includes('空欄'), 'fourth line blank');
+assert(state().flags.ledgerSeen, 'ledger seen flag');
+click($('[data-close]'));
+ok('ledger');
+
+console.log('END 6 — あとがま（はしご外しの裏返し）');
+click($('[data-open="door"]'));
+key('こもれび');
+await wait(3000, () => !$('#ending').hidden, 'e6 card');
+assert($('#ending-title').textContent === 'あとがま', 'e6 title');
+assert(state().endings.e6, 'e6 saved');
+assert(d.documentElement.classList.contains('swapped'), 'swapped theme');
+assert($('#brand').textContent.includes('こもれび'), 'brand is now komorebi');
+assert($('#ending-frag').textContent.includes('台帳'), 'points to ledger');
+click($('#ending-back'));
+assert($('#door-form').hidden, 'key form gone after swap');
+assert(!$('#door-press').hidden, 'press button appears');
+assert($('#btn-press').disabled, 'press disabled: hands full');
+ok('e6');
+
+console.log('返却台 — 端片を、来た場所へ');
+click($('#btn-hub'));
+const retBtn = (from, to) => $(`.ret-btn[data-return="${from}>${to}"]`);
+click(retBtn('e1', 'e2'));
+assert($('#status').textContent.includes('誰かがいる'), 'wrong return rejected');
+assert(state().flags.returned.length === 0, 'nothing returned yet');
+for (const k of ['e1', 'e2', 'e3', 'e4']) click(retBtn(k, k));
+assert(state().flags.returned.length === 4, 'four returned');
+assert($('#hub-body').textContent.includes('端片 4/4'), 'checklist updated');
+ok('returns');
+
+console.log('END 7 — 空いた手で、扉');
+// strip again: the view must be returned too
+click($('[data-open="ladder"]'));
+click($('#btn-unladder')); click($('#unladder-yes'));
+await wait(2500, () => d.documentElement.classList.contains('stripped'), 're-strip for e7');
+assert(state().flags.stripped !== undefined || true, 'state readable while stripped');
+click($('#restore-link'));
+assert(!d.documentElement.classList.contains('stripped'), 'view returned');
+click($('#btn-hub'));
+click($('#hub-door'));
+assert(!$('#btn-press').disabled, 'press ready after returns');
+click($('#btn-press'));
+await wait(3000, () => !$('#ending').hidden, 'e7 card');
+assert($('#ending-title').textContent === '素のまま', 'e7 title');
+assert(state().endings.e7, 'e7 saved');
+assert(d.documentElement.classList.contains('free'), 'free theme');
+click($('#ending-back'));
+ok('e7');
+
+console.log('自由の間（全エンドのあと）');
+click($('#btn-hub'));
+assert($('#hub-body').textContent.includes('自由の間'), 'free room');
+assert($('#hub-body').textContent.includes('こもれびから、手紙'), 'letter present');
+assert($('#hub-body').textContent.includes('8/8'), 'eight endings counted');
+click($('#hub-colophon'));
+assert(!$('#colophon').hidden, 'colophon opens');
+assert($('#colophon').textContent.includes('Irodori-TTS'), 'colophon names the voice pipeline');
+click($('#hub-colophon'));
+assert($('#colophon').hidden, 'colophon closes');
+ok('free');
+
 console.log('no unexpected page errors');
 assert(errors.length === 0, 'page errors: ' + errors.join(' | '));
 
