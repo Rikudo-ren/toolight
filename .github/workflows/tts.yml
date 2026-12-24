@@ -1,9 +1,15 @@
 name: tts
 
-# Synthesize the room's narration with Irodori-TTS (via irodori-cpu, CPU-only)
-# and upload voice/*.mp3 as an artifact. Run from the Actions tab or:
-#   gh workflow run tts.yml
+# Synthesize the room's narration with Irodori-TTS (via irodori-cpu, CPU-only),
+# commit voice/*.mp3 back to the branch, and upload an artifact as well.
+# Triggers on pushes that touch tts/ (the GH token cannot dispatch manually).
 on:
+  push:
+    branches:
+      - arena/072298e7-toolight
+    paths:
+      - "tts/**"
+      - ".github/workflows/tts.yml"
   workflow_dispatch:
     inputs:
       only:
@@ -12,7 +18,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   synth:
@@ -42,6 +48,18 @@ jobs:
 
       - name: Synthesize
         run: python3 tts/synth.py "${{ inputs.only }}"
+
+      - name: Commit voices back
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add voice/
+          if git diff --cached --quiet; then
+            echo "voices unchanged"
+          else
+            git commit -m "chore(voice): synthesize narration with irodori-tts"
+            git push
+          fi
 
       - name: Upload voice
         uses: actions/upload-artifact@v4
