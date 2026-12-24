@@ -173,7 +173,8 @@ const fresh = () => ({
   flags: {
     strip: false, sawRaw: false, inverted: false, heavy: false,
     sound: true, overlay: false, ceremonyDone: false, bonus: [false, false],
-    swapped: false, freed: false, ledgerSeen: false, returned: [], fourth: ''
+    swapped: false, freed: false, ledgerSeen: false, returned: [], fourth: '',
+    namedSaid: false, scrollRawOnce: false
   },
   stats: { wrong: 0, strips: 0, weighed: 0, ms: 0, ceremonies: {} },
   placed: []
