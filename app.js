@@ -311,11 +311,14 @@ function renderNotice() {
 
 /* ---------------- 扉 ---------------- */
 function renderDoor() {
+  updateDoorHint();
+  $('#door-msg').textContent = '';
+}
+function updateDoorHint() {
   const line = $('#door-hint-line');
   const all = endingsCount(S) >= 5;
   line.hidden = !all;
   if (all) line.textContent = '五つの終わりと、四つの端片。軽いから順に、四文字。';
-  $('#door-msg').textContent = '';
 }
 function normalizeKey(v) { return v.normalize('NFKC').trim().toLowerCase(); }
 
@@ -714,10 +717,15 @@ function checkPlaced() {
 /* ---------------- セーブの持ち出し ---------------- */
 function exportSave() {
   const blob = 'toolight:' + btoa(unescape(encodeURIComponent(JSON.stringify(S))));
-  navigator.clipboard?.writeText(blob).then(
-    () => say('書き出した。貼り付ければ、別の場所でも続く。'),
-    () => { prompt('これを持ち出す:', blob); }
-  );
+  const p = navigator.clipboard && navigator.clipboard.writeText(blob);
+  if (p && typeof p.then === 'function') {
+    p.then(
+      () => say('書き出した。貼り付ければ、別の場所でも続く。'),
+      () => prompt('これを持ち出す:', blob)
+    );
+  } else {
+    prompt('これを持ち出す:', blob);
+  }
 }
 function importSave() {
   const v = prompt('持ち込んだ文字列を貼れ:');
@@ -750,8 +758,8 @@ function resetSave() {
 function toggleLamp() {
   S.flags.inverted = !S.flags.inverted;
   html.classList.toggle('inverted', S.flags.inverted);
-  if (!S.flags.ceremonies.lamp) {
-    S.flags.ceremonies.lamp = 1; ceremonyCheck();
+  if (!S.stats.ceremonies.lamp) {
+    S.stats.ceremonies.lamp = 1; ceremonyCheck();
     say('灯を消した。暗いと、字がひとつ、増える。', 5000);
   } else say(S.flags.inverted ? '暗くなった。' : '灯った。');
   save(); sfx('lamp');
@@ -786,6 +794,7 @@ function setFavicon(mode) { $('#favicon').href = FAV[mode] || FAV.normal; }
 function updateUI() {
   $('#btn-hub').hidden = endingsCount(S) === 0 && !S.endings.truth;
   $('#weight-num').textContent = lastGood > 0 ? fmtB(lastGood) : '—';
+  updateDoorHint();
   $('#btn-sound').textContent = S.flags.sound ? '音' : '音・切';
   $('#btn-sound').style.opacity = S.flags.sound ? '' : '.5';
   $('#btn-lamp').textContent = S.flags.inverted ? '灯・消' : '灯';

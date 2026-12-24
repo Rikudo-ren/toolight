@@ -20,6 +20,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: tts-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   synth:
     runs-on: ubuntu-latest
@@ -34,21 +38,24 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/irodori-cpu" --version || true
 
-      - name: Cache models
+      - name: Cache models and voice
         uses: actions/cache@v4
         with:
           path: |
             ~/.local/share/irodori-cpu
             ~/.cache/irodori-cpu
-          key: irodori-cpu-models-v1
+            tts/.work
+          key: irodori-cpu-models-v2
 
       - name: Pull models
         run: |
           irodori-cpu pull irodori-tts-v5-pdd4
           irodori-cpu pull irodori-tts-v5-mf
 
-      - name: Check ffmpeg
-        run: ffmpeg -version | head -1
+      - name: Install ffmpeg
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          ffmpeg -version | head -1
 
       - name: Design the voice (reference)
         run: python3 tts/synth.py --phase=ref
