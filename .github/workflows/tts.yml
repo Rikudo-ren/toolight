@@ -1,0 +1,88 @@
+name: tts
+
+# Synthesize the room's narration with Irodori-TTS (via irodori-cpu, CPU-only),
+# commit voice/*.mp3 back to the branch, and upload an artifact as well.
+# Triggers on pushes that touch tts/ (the GH token cannot dispatch manually).
+on:
+  push:
+    branches:
+      - "arena/**"
+    paths:
+      - "tts/lines.json"
+      - "tts/synth.py"
+      - ".github/workflows/tts.yml"
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "line ids, comma separated (empty = all)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tts-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  synth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install irodori-cpu
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/nyosegawa/irodori-cpu/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/irodori-cpu" --version || true
+
+      - name: Cache models and voice
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/irodori-cpu
+            ~/.cache/irodori-cpu
+            tts/.work
+          key: irodori-cpu-models-v2
+
+      - name: Pull models
+        run: |
+          irodori-cpu pull irodori-tts-v5-pdd4
+          irodori-cpu pull irodori-tts-v5-mf
+
+      - name: Install ffmpeg
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          ffmpeg -version | head -1
+
+      - name: Design the voice (reference)
+        run: python3 tts/synth.py --phase=ref
+
+      - name: Synthesize the lines
+        run: python3 tts/synth.py --phase=lines "${{ inputs.only }}"
+
+      - name: Report
+        run: ls -la voice/ && cat voice/manifest.json
+
+      - name: Commit voices back
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add voice/
+          if git diff --cached --quiet; then
+            echo "voices unchanged"
+          else
+            git commit -m "chore(voice): synthesize narration with irodori-tts"
+            git push
+          fi
+
+      - name: Upload voice
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice
+          path: voice/
+          if-no-files-found: error
+          retention-days: 30
