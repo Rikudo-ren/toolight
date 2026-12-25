@@ -8,7 +8,8 @@ on:
     branches:
       - "arena/**"
     paths:
-      - "tts/**"
+      - "tts/lines.json"
+      - "tts/synth.py"
       - ".github/workflows/tts.yml"
   workflow_dispatch:
     inputs:
