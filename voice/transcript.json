@@ -1,0 +1,50 @@
+{
+  "intro": {
+    "similarity": 0.907,
+    "flag": "ok"
+  },
+  "notice": {
+    "similarity": 0.742,
+    "flag": "check"
+  },
+  "end1": {
+    "similarity": 0.793,
+    "flag": "check"
+  },
+  "end2": {
+    "similarity": 1.0,
+    "flag": "ok"
+  },
+  "end3": {
+    "similarity": 1.0,
+    "flag": "ok"
+  },
+  "end4": {
+    "similarity": 0.909,
+    "flag": "ok"
+  },
+  "name": {
+    "similarity": 0.939,
+    "flag": "ok"
+  },
+  "hub": {
+    "similarity": 0.812,
+    "flag": "check"
+  },
+  "truth": {
+    "similarity": 0.932,
+    "flag": "ok"
+  },
+  "swap": {
+    "similarity": 0.923,
+    "flag": "ok"
+  },
+  "letgo": {
+    "similarity": 0.784,
+    "flag": "check"
+  },
+  "ledger": {
+    "similarity": 0.762,
+    "flag": "check"
+  }
+}
