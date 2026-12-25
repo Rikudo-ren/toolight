@@ -51,13 +51,14 @@ def transcribe(path: Path) -> str:
 
 
 def seconds(path: Path) -> float:
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                          "-of", "default=nw=1:nk=1", str(path)],
-                         capture_output=True, text=True)
+    """Length of the take. ffprobe when the machine has it, else the bitrate says it."""
     try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                              "-of", "default=nw=1:nk=1", str(path)],
+                             capture_output=True, text=True)
         return round(float(out.stdout.strip()), 2)
-    except ValueError:
-        return 0.0
+    except (OSError, ValueError):
+        return round(path.stat().st_size * 8 / 96_000, 1)   # the tts workflow writes 96 kbps
 
 
 def hint(expected: str, heard: str) -> str:

@@ -47,6 +47,9 @@ jobs:
           [ -s /tmp/whisper/ggml-small.bin ] || curl -fsSL -o /tmp/whisper/ggml-small.bin \
             "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"
 
+      - name: Make sure ffprobe exists (lengths in the report)
+        run: command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
       - name: Verify
         run: python3 tts/verify.py /tmp/whisper-src/build/bin/whisper-cli /tmp/whisper/ggml-small.bin
 
