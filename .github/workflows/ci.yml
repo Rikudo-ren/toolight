@@ -1,0 +1,46 @@
+name: ci
+
+# Two things can rot in a puzzle game: the puzzle, and the assets that speak it.
+# This workflow proves the room is still solvable and the voice/subtitle/script
+# triple still agrees, on every push.
+on:
+  push:
+    branches:
+      - "arena/**"
+      - "main"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install jsdom (dev only — never shipped)
+        run: npm i --no-save jsdom
+
+      - name: Script, audio, subtitles and endings agree
+        run: node scripts/check.mjs
+
+      - name: Play every ending (jsdom, 20 groups)
+        run: node scripts/test.mjs
+
+      - name: Build and report the real weight
+        run: |
+          npm run build
+          echo "--- dist ---"
+          ls -l dist
+          du -sh dist
