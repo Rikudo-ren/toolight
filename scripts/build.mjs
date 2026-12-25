@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, rmSync, statSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const files = ["index.html", "style.css", "app.js", "favicon.svg"];
+const files = ["index.html", "style.css", "app.js", "favicon.svg", "og.png"];
 
 rmSync(join(root, "dist"), { recursive: true, force: true });
 mkdirSync(join(root, "dist"), { recursive: true });
