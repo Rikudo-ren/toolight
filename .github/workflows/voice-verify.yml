@@ -1,0 +1,77 @@
+name: voice-verify
+
+# Transcribe the rendered narration and compare it with the script, so a
+# misreading is caught without a human ear in the loop. The result is committed
+# as docs/voice-verification.md; the take itself stays untouched.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tts/lines.json"
+      - "tts/verify.py"
+      - ".github/workflows/voice-verify.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voice-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build whisper.cpp
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/ggml-org/whisper.cpp /tmp/whisper-src
+          cmake -S /tmp/whisper-src -B /tmp/whisper-src/build \
+            -DCMAKE_BUILD_TYPE=Release -DWHISPER_BUILD_EXAMPLES=ON
+          cmake --build /tmp/whisper-src/build -j"$(nproc)" --target whisper-cli
+
+      - name: Cache the whisper model
+        uses: actions/cache@v4
+        with:
+          path: /tmp/whisper
+          key: whisper-ggml-small-v1
+
+      - name: Fetch the model
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/whisper
+          [ -s /tmp/whisper/ggml-small.bin ] || curl -fsSL -o /tmp/whisper/ggml-small.bin \
+            "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"
+
+      - name: Verify
+        run: python3 tts/verify.py /tmp/whisper-src/build/bin/whisper-cli /tmp/whisper/ggml-small.bin
+
+      - name: Commit the report
+        run: |
+          set -euo pipefail
+          git config user.name "voice-verify (whisper.cpp)"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/voice-verification.md voice/transcript.json
+          if git diff --cached --quiet; then
+            echo "report unchanged"
+            exit 0
+          fi
+          git commit -m "chore(voice): transcribe and compare the narration [skip ci]"
+          for attempt in 1 2 3 4 5; do
+            git push origin "HEAD:${{ github.ref_name }}" && exit 0
+            git pull --rebase --autostash origin "${{ github.ref_name }}"
+          done
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-verification
+          path: |
+            docs/voice-verification.md
+            voice/transcript.json
+          retention-days: 14
