@@ -47,6 +47,12 @@ jobs:
           [ -s /tmp/whisper/ggml-small.bin ] || curl -fsSL -o /tmp/whisper/ggml-small.bin \
             "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"
 
+      - name: Install the reading dictionary
+        run: |
+          python3 -m pip install --quiet pykakasi \
+            || python3 -m pip install --quiet --break-system-packages pykakasi
+          python3 -c "import pykakasi; print('pykakasi', pykakasi.__version__ if hasattr(pykakasi,'__version__') else 'ok')"
+
       - name: Make sure ffprobe exists (lengths in the report)
         run: command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
 

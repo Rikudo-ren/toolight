@@ -4,11 +4,12 @@
 Irodori-TTS sometimes reads a word the way it is not meant to be read, and a
 subtitle hides that. A human ear is the only judge of delivery, so this script
 does the part a machine can do: it transcribes every mp3 with whisper.cpp and
-diffs the result against the script, keeping kanji (a wrong *reading* still shows
-up as a different word). Lines that drift are fixed in tts/lines.json — usually
-by giving the model hiragana — and re-rendered by the `tts` workflow.
+compares it with the script *as sound* — both sides are folded to readings with
+pykakasi, so 「量って」 and 「はかって」 agree while a real misreading (「るす」 read
+as 「むすめ」) does not. The surface diff is reported too, for the eye.
 
-The full transcript goes into the report as well, so a person can scan it.
+Lines that drift are fixed in tts/lines.json — usually by giving the model
+hiragana — and re-rendered by the `tts` workflow.
 
 usage: python3 tts/verify.py <whisper-cli> <model.bin>
 """
@@ -32,15 +33,36 @@ WHISPER = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("whisper-cli")
 MODEL = sys.argv[2] if len(sys.argv) > 2 else "/tmp/whisper/ggml-small.bin"
 
 TAG = re.compile(r"\[[^\]]*\]|</?[a-z][a-z-]*>")
-KEEP = re.compile(r"[ぁ-んァ-ヶー一-龥0-9]")
-OK = 0.80
+SURFACE = re.compile(r"[ぁ-んァ-ヶー一-龥0-9]")
+KANA = re.compile(r"[ぁ-んー]")
+OK = 0.85
+
+try:                                    # readings, when the CI installed pykakasi
+    from pykakasi import kakasi
+
+    _kakasi = kakasi()
+except Exception:                       # pragma: no cover - only without pykakasi
+    _kakasi = None
 
 
-def norm(text: str) -> str:
-    text = TAG.sub("", text)                       # [calm] / [pause] / <whisper>
-    text = unicodedata.normalize("NFKC", text)
-    text = "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in text)
-    return "".join(c for c in text if KEEP.match(c))
+def strip_tags(text: str) -> str:
+    text = TAG.sub("", text)
+    return unicodedata.normalize("NFKC", text)
+
+
+def fold(text: str) -> str:
+    return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in text)
+
+
+def surface(text: str) -> str:
+    return "".join(c for c in fold(strip_tags(text)) if SURFACE.match(c))
+
+
+def reading(text: str) -> str:
+    clean = fold(strip_tags(text))
+    if _kakasi is not None:
+        clean = "".join(item["hira"] for item in _kakasi.convert(clean))
+    return "".join(c for c in clean if KANA.match(c))
 
 
 def transcribe(path: Path) -> str:
@@ -61,12 +83,16 @@ def seconds(path: Path) -> float:
         return round(path.stat().st_size * 8 / 96_000, 1)   # the tts workflow writes 96 kbps
 
 
+def ratio(a: str, b: str) -> float:
+    return difflib.SequenceMatcher(None, a, b).ratio() if a or b else 1.0
+
+
 def hint(expected: str, heard: str) -> str:
     parts = []
-    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, expected, heard).get_opcodes():
-        if tag == "equal":
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, expected, heard).get_opcodes():
+        if op == "equal":
             continue
-        parts.append(f"{expected[max(0, i1 - 8):i1]}［{expected[i1:i2] or '∅'}→{heard[j1:j2] or '∅'}］")
+        parts.append(f"{expected[max(0, i1 - 10):i1]}［{expected[i1:i2] or '∅'}→{heard[j1:j2] or '∅'}］")
     return " ".join(parts[:3])
 
 
@@ -77,37 +103,45 @@ def main() -> int:
         lid = line["id"]
         mp3 = VOICE / f"{lid}.mp3"
         if not mp3.exists():
-            rows.append({"id": lid, "sec": 0, "score": 0.0, "flag": "missing",
-                         "heard": "", "hint": ""})
+            rows.append({"id": lid, "sec": 0, "sound": 0.0, "text": 0.0,
+                         "flag": "missing", "heard": "", "hint": ""})
             continue
         heard_raw = transcribe(mp3)
-        want, got = norm(line["text"]), norm(heard_raw)
-        score = difflib.SequenceMatcher(None, want, got).ratio() if want else 0.0
-        worst = min(worst, score)
-        rows.append({"id": lid, "sec": seconds(mp3), "score": round(score, 3),
-                     "flag": "ok" if score >= OK else "check",
-                     "heard": heard_raw, "hint": hint(want, got)})
-        print(f"{lid:8s} {score:.2f} {'ok' if score >= OK else 'CHECK'}  {heard_raw}")
+        want_r, got_r = reading(line["text"]), reading(heard_raw)
+        want_s, got_s = surface(line["text"]), surface(heard_raw)
+        sound = ratio(want_r, got_r)
+        worst = min(worst, sound)
+        rows.append({"id": lid, "sec": seconds(mp3), "sound": round(sound, 3),
+                     "text": round(ratio(want_s, got_s), 3),
+                     "flag": "ok" if sound >= OK else "check",
+                     "heard": heard_raw, "hint": hint(want_r, got_r)})
+        print(f"{lid:8s} sound {sound:.2f}  text {ratio(want_s, got_s):.2f}  "
+              f"{'ok' if sound >= OK else 'CHECK'}  {heard_raw}")
 
     flagged = [r for r in rows if r["flag"] != "ok"]
     out = [
         "# 音声の検証（自動）",
         "",
-        "`voice/*.mp3` を whisper.cpp（ggml-small, 日本語）で文字起こしし、`tts/lines.json` の",
-        "台本と一字ずつ突き合わせた結果。**耳で聴いた確認ではない**ので、抑揚・間・声質の良し悪しは",
-        "未確認。ここで見つけられるのは「読み違い」と「言い落とし」だけ。",
+        "`voice/*.mp3` を whisper.cpp（ggml-small, 日本語）で文字起こしし、`tts/lines.json` の台本と",
+        "**音として**突き合わせた結果。両側を pykakasi で読みに開いてから比べるので、「量って」と",
+        "「はかって」のような漢字の書き分けは一致し、本当の読み違いだけが残る。",
         "",
-        f"- 一致の下限: {OK}",
+        "**耳で聴いた確認ではない。**抑揚・間・声質の良し悪しは未確認で、ここで分かるのは",
+        "「読み違い」と「言い落とし」だけ。",
+        "",
+        f"- 一致の下限（読み）: {OK}",
         f"- 最も低い一致率: {worst:.2f}",
         f"- 要確認の行: {len(flagged)} / {len(rows)}",
+        f"- 読み辞書: {'pykakasi' if _kakasi else 'なし（表記のまま比較）'}",
         "",
-        "| 行 | 長さ | 一致率 | 判定 | 聞こえた語 |",
-        "|---|---:|---:|---|---|",
+        "| 行 | 長さ | 読みの一致 | 表記の一致 | 判定 | 聞こえた語 |",
+        "|---|---:|---:|---:|---|---|",
     ]
     for r in rows:
-        out.append(f"| `{r['id']}` | {r['sec']}s | {r['score']:.2f} | {r['flag']} | {r['heard'] or '—'} |")
+        out.append(f"| `{r['id']}` | {r['sec']}s | {r['sound']:.2f} | {r['text']:.2f} | "
+                   f"{r['flag']} | {r['heard'] or '—'} |")
     if flagged:
-        out += ["", "## 食い違いの位置", ""]
+        out += ["", "## 読みの食い違い", ""]
         for r in flagged:
             out.append(f"- `{r['id']}` — {r['hint'] or '（差分なし）'}")
         out += ["", "## 直し方", "",
@@ -117,7 +151,7 @@ def main() -> int:
         out += ["", "すべての行が、台本どおりに読まれている。"]
     DOC.write_text("\n".join(out) + "\n", encoding="utf-8")
     (VOICE / "transcript.json").write_text(
-        json.dumps({r["id"]: {"seconds": r["sec"], "similarity": r["score"],
+        json.dumps({r["id"]: {"seconds": r["sec"], "sound": r["sound"], "text": r["text"],
                               "flag": r["flag"], "heard": r["heard"]}
                     for r in rows}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"\nwrote {DOC.relative_to(ROOT)} — worst {worst:.2f}, flagged {len(flagged)}")
